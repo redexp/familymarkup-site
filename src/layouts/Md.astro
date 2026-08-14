@@ -1,5 +1,6 @@
 ---
 import Main from './Main.astro';
+import FmlEditors from '../components/FmlEditors.astro';
 import {Content as Slogan} from '../content/slogan.md';
 
 const {
@@ -11,17 +12,10 @@ const {
 ---
 
 <Main lang={lang} title={title}>
-    <link
-		rel="stylesheet"
-		href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-solarizedlight.min.css"
-		integrity="sha512-fibfhB71IpdEKqLKXP/96WuX1cTMmvZioYp7T6I+lTbvJrrjEGeyYdAf09GHpFptF8toQ32woGZ8bw9+HjZc0A=="
-		crossorigin="anonymous"
-		referrerpolicy="no-referrer"
-		slot="head"
-	/>
-
 	{slogan !== false &&
 	<Slogan/>}
 
 	<slot/>
+
+	<FmlEditors/>
 </Main>

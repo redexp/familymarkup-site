@@ -1,0 +1,92 @@
+---
+// Upgrades every `<pre><code class="language-fml">` on the page into a
+// CodeMirror editor. Covers both fenced ```fml blocks in Markdown and the
+// blocks emitted by Example.astro, so neither has to know about the editor.
+---
+
+<script>
+	import {EditorView, lineNumbers, highlightActiveLine, keymap} from '@codemirror/view';
+	import {EditorState} from '@codemirror/state';
+	import {
+		syntaxHighlighting,
+		codeFolding,
+		foldGutter,
+		foldKeymap,
+		indentOnInput,
+	} from '@codemirror/language';
+	import {defaultKeymap, history, historyKeymap} from '@codemirror/commands';
+	import {
+		familyMarkup,
+		familyMarkupBaseTheme,
+		familyMarkupHighlightStyle,
+		foldingChanged,
+		initFamilyMarkupWasm,
+	} from 'familymarkup-codemirror';
+	import wasm from 'familymarkup-codemirror/familymarkup.wasm?url';
+	import goRuntime from 'familymarkup-codemirror/wasm_exec.js?url';
+
+	const blocks = document.querySelectorAll('pre > code.language-fml');
+
+	if (blocks.length > 0) {
+		await initFamilyMarkupWasm({wasm, goRuntime});
+
+		for (const code of blocks) {
+			const pre = code.parentElement;
+			const holder = document.createElement('div');
+
+			holder.className = 'fml-editor';
+			pre.replaceWith(holder);
+
+			const view = new EditorView({
+				parent: holder,
+				state: EditorState.create({
+					// Markdown always leaves a trailing newline on fenced blocks,
+					// which would show up as a stray empty last line.
+					doc: code.textContent.replace(/\n+$/, ''),
+					extensions: [
+						lineNumbers(),
+						highlightActiveLine(),
+						history(),
+						indentOnInput(),
+						codeFolding(),
+						foldGutter({foldingChanged}),
+						keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
+						syntaxHighlighting(familyMarkupHighlightStyle),
+						familyMarkupBaseTheme,
+						familyMarkup(),
+					],
+				}),
+			});
+
+			// Editors mounted inside a collapsed <details> measure as zero-sized,
+			// so re-measure once the block becomes visible.
+			holder.closest('details')?.addEventListener(
+				'toggle',
+				() => view.requestMeasure(),
+				{once: true},
+			);
+		}
+	}
+</script>
+
+<style is:global>
+	.fml-editor {
+		margin-bottom: 1em;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 8px;
+		overflow: hidden;
+
+		.cm-editor {
+			font-size: 16px;
+		}
+
+		.cm-editor.cm-focused {
+			outline: none;
+		}
+
+		.cm-scroller {
+			font-family: 'Roboto Mono', monospace;
+			line-height: 1.5;
+		}
+	}
+</style>

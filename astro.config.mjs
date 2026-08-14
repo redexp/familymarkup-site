@@ -1,8 +1,6 @@
 import {defineConfig} from 'astro/config';
 import mdx from '@astrojs/mdx';
-import {unified} from '@astrojs/markdown-remark';
 import yml from '@rollup/plugin-yaml';
-import highlight, {defaultParams} from './lib/rehype-familymarkup.mjs';
 
 export default defineConfig({
 	site: 'https://familymarkup.site',
@@ -15,11 +13,8 @@ export default defineConfig({
 		},
 	},
 	markdown: {
-		// Astro 7 defaults to Sätteri; stay on unified so the rehype
-		// highlighter below keeps working.
-		processor: unified({
-			rehypePlugins: [[highlight, defaultParams]],
-		}),
+		// fml blocks are highlighted client-side by CodeMirror, see
+		// src/components/FmlEditors.astro
 		syntaxHighlight: false,
 	},
 	vite: {
