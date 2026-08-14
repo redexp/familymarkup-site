@@ -9,9 +9,9 @@ export default defineConfig({
 	i18n: {
 		defaultLocale: "en",
 		locales: ["en", "uk", "ru"],
-	},
-	routing: {
-		prefixDefaultLocale: false,
+		routing: {
+			prefixDefaultLocale: false,
+		},
 	},
 	markdown: {
 		rehypePlugins: [[highlight, defaultParams]],
