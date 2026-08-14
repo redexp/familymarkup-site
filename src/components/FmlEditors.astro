@@ -5,66 +5,39 @@
 ---
 
 <script>
-	import {EditorView, lineNumbers, highlightActiveLine, keymap} from '@codemirror/view';
-	import {EditorState} from '@codemirror/state';
-	import {
-		syntaxHighlighting,
-		codeFolding,
-		foldGutter,
-		foldKeymap,
-		indentOnInput,
-	} from '@codemirror/language';
-	import {defaultKeymap, history, historyKeymap} from '@codemirror/commands';
-	import {
-		familyMarkup,
-		familyMarkupBaseTheme,
-		familyMarkupHighlightStyle,
-		foldingChanged,
-		initFamilyMarkupWasm,
-	} from 'familymarkup-codemirror';
-	import wasm from 'familymarkup-codemirror/familymarkup.wasm?url';
-	import goRuntime from 'familymarkup-codemirror/wasm_exec.js?url';
-
+	// Mirrors what Astro's own `client:visible` does for components: keep the
+	// eager script down to an observer, and let the first block that scrolls
+	// into view pull in the editor chunk.
 	const blocks = document.querySelectorAll('pre > code.language-fml');
 
 	if (blocks.length > 0) {
-		await initFamilyMarkupWasm({wasm, goRuntime});
+		// One import for the whole page, no matter which block trips first.
+		let editor;
+		const load = () => (editor ??= import('../lib/fml-editor.js'));
 
+		// Start a little before the block is on screen, the way client:visible
+		// does, so the editor is usually ready by the time it is looked at.
+		const io = new IntersectionObserver(
+			entries => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+
+					io.unobserve(entry.target);
+
+					const pre = entry.target;
+					const code = pre.querySelector('code.language-fml');
+
+					load().then(({default: mount}) => mount(pre, code));
+				}
+			},
+			{rootMargin: '200px'},
+		);
+
+		// Observing the <pre> rather than the <code>: a block inside a collapsed
+		// <details> has no layout box at all, and the observer only reports it
+		// once the wrapper opens and it gets one.
 		for (const code of blocks) {
-			const pre = code.parentElement;
-			const holder = document.createElement('div');
-
-			holder.className = 'fml-editor';
-			pre.replaceWith(holder);
-
-			const view = new EditorView({
-				parent: holder,
-				state: EditorState.create({
-					// Markdown always leaves a trailing newline on fenced blocks,
-					// which would show up as a stray empty last line.
-					doc: code.textContent.replace(/\n+$/, ''),
-					extensions: [
-						lineNumbers(),
-						highlightActiveLine(),
-						history(),
-						indentOnInput(),
-						codeFolding(),
-						foldGutter({foldingChanged}),
-						keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
-						syntaxHighlighting(familyMarkupHighlightStyle),
-						familyMarkupBaseTheme,
-						familyMarkup(),
-					],
-				}),
-			});
-
-			// Editors mounted inside a collapsed <details> measure as zero-sized,
-			// so re-measure once the block becomes visible.
-			holder.closest('details')?.addEventListener(
-				'toggle',
-				() => view.requestMeasure(),
-				{once: true},
-			);
+			io.observe(code.parentElement);
 		}
 	}
 </script>
