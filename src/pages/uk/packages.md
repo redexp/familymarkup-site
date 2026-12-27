@@ -3,7 +3,7 @@ layout: '../../layouts/Main.astro'
 title: 'packages'
 ---
 
-* [tree-sitter-familymarkup](https://github.com/redexp/tree-sitter-familymarkup) - парсер синтаксису, побудований на [Tree-Sitter](https://tree-sitter.github.io/tree-sitter/)
-* [highlight-familymarkup](https://www.npmjs.com/package/highlight-familymarkup) - highlight функція, яка може повертати html як рядок та як AST
+* [familymarkup-codemirror](https://github.com/redexp/familymarkup-codemirror) - плагін для [CodeMirror](https://codemirror.net/)
+* [familymarkup-parser](https://pkg.go.dev/github.com/redexp/familymarkup-parser) - парсер коду написаний на Go
 * [familymarkup-lsp](https://pkg.go.dev/github.com/redexp/familymarkup-lsp) - language server написаний на Go
-* [vscode-familymarkup](https://github.com/redexp/vscode-familymarkup) - vscode extension
+* [vscode-familymarkup](https://github.com/redexp/vscode-familymarkup) - плагін для [VSCode](https://code.visualstudio.com/)

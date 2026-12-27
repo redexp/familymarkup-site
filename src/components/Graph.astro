@@ -1,0 +1,615 @@
+---
+import fs from 'node:fs/promises';
+import {join, resolve} from 'node:path';
+import Main from '../layouts/Main.astro';
+import langOf, {langFrom} from '../lib/lang';
+
+const lang = langFrom(Astro.url);
+const __ = langOf(lang);
+
+const dir = resolve(process.cwd(), 'src/examples', lang);
+const examples = await Promise.all(
+	(await fs.readdir(dir)).map(async name => ({
+		name,
+		text: await fs.readFile(join(dir, name), 'utf-8'),
+	}))
+);
+
+const data = {
+	examples,
+	untitled: __('graph_untitled'),
+	confirmClear: __('graph_confirm_clear'),
+	hideEditor: __('graph_hide_editor'),
+	showEditor: __('graph_show_editor'),
+	fullscreen: __('graph_fullscreen'),
+	exitFullscreen: __('graph_exit_fullscreen'),
+	confirmReplace: __('graph_confirm_replace'),
+	skipped: __('graph_skipped'),
+	error: __('graph_error'),
+	notSaved: __('graph_not_saved'),
+	confirmFolder: __('graph_confirm_folder'),
+	noFiles: __('graph_no_files'),
+	folderError: __('graph_folder_error'),
+	noPath: __('graph_no_path'),
+	search: {
+		childOf: __('graph_child_of'),
+		nothing: __('graph_nothing'),
+	},
+};
+---
+
+<Main lang={lang} title="visualizer" description={__('graph_intro')}>
+	<p class="graph-intro">
+		{__('graph_intro')}{' '}
+		{__('graph_vscode')} <a href="https://marketplace.visualstudio.com/items?itemName=FamilyMarkup.familymarkup">{__('graph_vscode_link')}</a>.
+	</p>
+
+	<div class="graph" id="graph" data-tab="graph" data-i18n={JSON.stringify(data)}>
+		<div class="toolbar">
+			<button type="button" id="graph-folder">📁 {__('graph_folder')}</button>
+			<button type="button" id="graph-open">📄 {__('graph_open')}</button>
+			<button type="button" id="graph-clear" disabled>🗑 {__('graph_clear')}</button>
+			<input type="file" id="graph-input" accept=".family,.fml,.txt" multiple hidden/>
+		</div>
+
+		<div class="tabs">
+			<button type="button" data-tab-button="graph" aria-pressed="true">🌳 {__('graph')}</button>
+			<button type="button" data-tab-button="text" aria-pressed="false">📝 {__('graph_text')}</button>
+		</div>
+
+		<div class="editor" id="graph-editor"></div>
+
+		<div class="view" id="graph-pane">
+			<div class="canvas" id="graph-view"></div>
+
+			<div class="searches" id="graph-searches">
+				<div class="search">
+					<input
+						type="search"
+						id="graph-search"
+						role="combobox"
+						aria-expanded="false"
+						aria-controls="graph-found"
+						aria-autocomplete="list"
+						aria-label={__('graph_search')}
+						placeholder={`🔍 ${__('graph_search')}`}
+						autocomplete="off"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="search"
+					/>
+					<ul id="graph-found" role="listbox" aria-label={__('graph_search')} hidden></ul>
+
+					<button type="button" class="route-button" id="graph-route" aria-controls="graph-to" aria-expanded="false" aria-label={__('graph_route')} title={__('graph_route')} hidden>
+						<svg viewBox="0 0 24 24"><path d="m21.7 11.3-9-9a1 1 0 0 0-1.4 0l-9 9a1 1 0 0 0 0 1.4l9 9a1 1 0 0 0 1.4 0l9-9a1 1 0 0 0 0-1.4zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5z"/></svg>
+					</button>
+				</div>
+
+				<div class="search" id="graph-to" hidden>
+					<input
+						type="search"
+						id="graph-search-to"
+						role="combobox"
+						aria-expanded="false"
+						aria-controls="graph-found-to"
+						aria-autocomplete="list"
+						aria-label={__('graph_search_to')}
+						placeholder={`🔍 ${__('graph_search_to')}`}
+						autocomplete="off"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="search"
+					/>
+					<ul id="graph-found-to" role="listbox" aria-label={__('graph_search_to')} hidden></ul>
+
+					<button type="button" class="route-button" id="graph-route-close" aria-label={__('graph_route_close')} title={__('graph_route_close')}>✕</button>
+				</div>
+			</div>
+
+			<div class="tools" id="graph-tools">
+				<button type="button" id="graph-fit" aria-label={__('graph_fit')} title={__('graph_fit')}>
+					<svg viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="6"/><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg>
+				</button>
+				<button type="button" id="graph-target" aria-label={__('graph_target')} title={__('graph_target')} disabled>
+					<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4"/></svg>
+				</button>
+				<button type="button" id="graph-toggle" aria-controls="graph-editor" aria-label={__('graph_hide_editor')} title={__('graph_hide_editor')}>
+					<svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="12" rx="1.5"/><path d="M1 5h14"/><path class="hide" d="M6.5 7.3 4.3 9.5l2.2 2.2M9.5 7.3l2.2 2.2-2.2 2.2"/><path class="show" d="m4.3 7.3 2.2 2.2-2.2 2.2M11.7 7.3 9.5 9.5l2.2 2.2"/></svg>
+				</button>
+				<button type="button" id="graph-fullscreen" aria-label={__('graph_fullscreen')} title={__('graph_fullscreen')}>
+					<svg viewBox="0 0 16 16"><path class="enter" d="M2 7V2h5M2 2l5 5M14 9v5H9M14 14 9 9"/><path class="exit" d="M7 2v5H2M7 7 2 2M9 14V9h5M9 9l5 5"/></svg>
+				</button>
+			</div>
+
+			<div class="empty" id="graph-empty" hidden>
+				<p>{__('graph_empty')}</p>
+				<p class="drop-hint">{__('graph_drop')}</p>
+
+				<div class="empty-buttons">
+					<button type="button" id="graph-example">{__('graph_example')}</button>
+				</div>
+			</div>
+
+			<div class="message" id="graph-message" role="status" hidden></div>
+		</div>
+	</div>
+</Main>
+
+<script>
+	import '../graph/index.ts';
+</script>
+
+<style lang="less" is:global>
+	@import '../graph/webview/style/family';
+	@import '../graph/webview/style/person';
+	@import '../graph/webview/style/paths';
+
+	main:has(> article > .graph) {
+		width: auto;
+		padding: 0;
+	}
+
+	.graph-intro {
+		width: 720px;
+		max-width: 100%;
+		margin: 0 auto 1em;
+		box-sizing: border-box;
+	}
+
+	.graph {
+		--border: rgb(var(--gray-light));
+
+		// used by the styles of the extension
+		--vscode-editor-background: #fff;
+		--vscode-editor-foldBackground: #f6f8fd;
+		--vscode-editor-lineHighlightBackground: #eef2fc;
+		--vscode-editor-selectionBackground: #ffe9a8;
+		--vscode-editorGroup-border: #b4bfd6;
+		--vscode-widget-border: #b4bfd6;
+		--vscode-tree-indentGuidesStroke: #b4bfd6;
+		--vscode-focusBorder: var(--accent);
+
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+		height: calc(100vh - 40px);
+		min-height: 320px;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		overflow: hidden;
+		background: #fff;
+		font-size: 16px;
+		line-height: 1.5;
+
+		&.drop {
+			outline: 3px dashed var(--accent);
+			outline-offset: -3px;
+		}
+
+		[hidden] {
+			display: none !important;
+		}
+
+		button {
+			padding: 4px 10px;
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			background: #fff;
+			color: inherit;
+			font: inherit;
+			cursor: pointer;
+
+			&:hover {
+				border-color: var(--accent);
+			}
+
+			&:disabled {
+				border-color: var(--border);
+				opacity: 0.5;
+				cursor: default;
+			}
+		}
+
+		.tabs {
+			display: none;
+		}
+
+		.toolbar {
+			grid-column: 1 / -1;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			padding: 10px;
+			border-bottom: 1px solid var(--border);
+		}
+
+		&:fullscreen {
+			grid-template-rows: minmax(0, 1fr);
+			border: none;
+			border-radius: 0;
+
+			.toolbar {
+				display: none;
+			}
+		}
+
+		&:fullscreen .enter,
+		&:not(:fullscreen) .exit,
+		&.no-editor .hide,
+		&:not(.no-editor) .show {
+			display: none;
+		}
+
+		@media (min-width: 801px) {
+			&.no-editor {
+				grid-template-columns: minmax(0, 1fr);
+
+				.editor {
+					display: none;
+				}
+			}
+		}
+
+		.searches {
+			position: absolute;
+			// over the message for an empty graph
+			z-index: 1;
+			top: 10px;
+			left: 10px;
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+			width: 360px;
+			// the rest is for the tools
+			max-width: calc(100% - 190px);
+		}
+
+		.route-button {
+			display: flex;
+			flex: none;
+			align-items: center;
+			justify-content: center;
+			width: 34px;
+			padding: 0;
+
+			svg {
+				width: 26px;
+				height: 26px;
+				fill: #007b8b;
+			}
+		}
+
+		.search {
+			position: relative;
+			display: flex;
+			gap: 8px;
+
+			input {
+				box-sizing: border-box;
+				flex: 1;
+				min-width: 0;
+				padding: 4px 10px;
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				background: #fff;
+				color: inherit;
+				font: inherit;
+
+				&:focus {
+					outline: none;
+					border-color: var(--accent);
+				}
+			}
+
+			ul {
+				position: absolute;
+				z-index: 1;
+				top: calc(100% + 4px);
+				right: 0;
+				left: 0;
+				max-height: 320px;
+				margin: 0;
+				padding: 0;
+				overflow: auto;
+				border: 1px solid var(--border);
+				border-radius: 6px;
+				background: #fff;
+				box-shadow: 0 2px 8px rgba(var(--gray), 35%);
+				list-style: none;
+			}
+
+			li {
+				padding: 6px 10px;
+				cursor: pointer;
+
+				&[aria-selected="true"],
+				&:hover {
+					background: rgb(var(--gray-light));
+				}
+			}
+
+			.nothing {
+				background: none;
+				cursor: default;
+			}
+
+			b {
+				color: #0969da;
+				font-weight: 500;
+			}
+
+			small {
+				display: block;
+				color: rgb(var(--gray));
+			}
+		}
+
+		.editor {
+			min-width: 0;
+			min-height: 0;
+			border-right: 1px solid var(--border);
+
+			.cm-editor {
+				height: 100%;
+				font-size: 15px;
+
+				&.cm-focused {
+					outline: none;
+				}
+			}
+
+			.cm-scroller {
+				font-family: 'Roboto Mono', monospace;
+				line-height: 1.5;
+			}
+		}
+
+		.view {
+			position: relative;
+			min-width: 0;
+			min-height: 0;
+			background: #fff;
+		}
+
+		.canvas {
+			position: absolute;
+			inset: 0;
+			overflow: hidden;
+			font-family: 'Roboto Mono', monospace;
+
+			> svg {
+				display: block;
+				outline: none;
+				cursor: grab;
+				// panning is up to panzoom
+				touch-action: none;
+			}
+		}
+
+		.family-title,
+		.person,
+		.pointer,
+		.pointer-label {
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.tools {
+			position: absolute;
+			top: 10px;
+			right: 10px;
+			display: flex;
+			gap: 8px;
+
+			button {
+				padding: 8px;
+				line-height: 0;
+			}
+
+			svg {
+				width: 16px;
+				height: 16px;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 1.5;
+			}
+		}
+
+		.empty {
+			position: absolute;
+			inset: 0;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 60px 1em 1em;
+			text-align: center;
+			pointer-events: none;
+
+			p {
+				margin: 0 0 1em;
+			}
+
+			button {
+				pointer-events: all;
+			}
+		}
+
+		.empty-buttons {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 8px;
+		}
+
+		.message {
+			position: absolute;
+			right: 10px;
+			bottom: 10px;
+			left: 10px;
+			width: fit-content;
+			margin: auto;
+			padding: 6px 12px;
+			border: 1px solid #f0b4b4;
+			border-radius: 6px;
+			background: #fff4f4;
+			color: #710000;
+		}
+
+		@media (hover: none) {
+			.drop-hint {
+				display: none;
+			}
+		}
+
+		// one pane at a time, the other one keeps its size, so that the graph and
+		// the editor can be measured and scrolled while they are not visible
+		@media (max-width: 800px) {
+			// the toolbar can be scrolled away, the rest fills the screen
+			grid-template-rows: auto 48px max(270px, calc(100vh - 64px));
+			grid-template-rows: auto 48px max(270px, calc(100dvh - 64px));
+			grid-template-columns: minmax(0, 1fr);
+			height: auto;
+
+			&:fullscreen {
+				grid-template-rows: 0 48px minmax(0, 1fr);
+			}
+
+			.tabs {
+				grid-row: 2;
+			}
+
+			.editor,
+			.view {
+				grid-area: 3 / 1;
+			}
+
+			&[data-tab="graph"] .editor,
+			&[data-tab="text"] .view {
+				visibility: hidden;
+			}
+
+			button {
+				min-width: 44px;
+				min-height: 44px;
+			}
+
+			.tabs {
+				display: flex;
+				border-bottom: 1px solid var(--border);
+
+				button {
+					flex: 1;
+					border: none;
+					border-bottom: 3px solid transparent;
+					border-radius: 0;
+
+					&[aria-pressed="true"] {
+						border-bottom-color: var(--accent);
+						color: var(--accent);
+					}
+				}
+			}
+
+			.editor {
+				border-right: none;
+			}
+
+			.toolbar button {
+				flex: auto;
+				white-space: nowrap;
+			}
+
+			// there are the tabs for that
+			#graph-toggle {
+				display: none;
+			}
+
+			.searches {
+				width: auto;
+				max-width: none;
+				right: 10px;
+			}
+
+			// under the search
+			.tools {
+				top: 62px;
+			}
+
+			&.route .tools {
+				top: 114px;
+			}
+
+			.route-button {
+				width: 44px;
+			}
+
+			.search {
+				input {
+					height: 44px;
+				}
+
+				ul {
+					// the keyboard takes the lower half
+					max-height: 40vh;
+				}
+
+				li {
+					padding: 10px;
+				}
+			}
+
+			// iOS zooms the page in when the font of a focused field is smaller
+			.editor .cm-editor {
+				font-size: 16px;
+			}
+
+			// near the top, where it is seen without scrolling
+			.empty {
+				justify-content: flex-start;
+				padding-top: 126px;
+			}
+
+			.tools button {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+		}
+	}
+
+	@media (max-width: 800px) {
+		main:has(> article > .graph) {
+			max-width: calc(100% - 16px);
+		}
+
+		.graph-intro {
+			margin-bottom: 0.75em;
+			padding: 0 8px;
+			font-size: 16px;
+			line-height: 1.5;
+		}
+
+		// the graph should be closer to the first screen
+		body:has(.graph) header .title {
+			display: flex;
+
+			h1 {
+				margin: 0.4em 0 0.2em;
+				font-size: 2em;
+			}
+
+			small {
+				white-space: nowrap;
+			}
+		}
+	}
+
+	// a finger is bigger than a dot
+	@media (pointer: coarse) {
+		.graph circle.pointer {
+			stroke: transparent;
+			stroke-width: 16px;
+		}
+	}
+</style>

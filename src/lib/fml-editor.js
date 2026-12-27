@@ -27,6 +27,27 @@ import goRuntime from 'familymarkup-codemirror/wasm_exec.js?url';
 
 let wasmReady;
 
+/** Every editor shares one parser instance; whoever gets here first starts it. */
+export function loadParser() {
+	return wasmReady ??= initFamilyMarkupWasm({wasm, goRuntime});
+}
+
+/** Everything a fml editor needs, `loadParser()` has to be resolved before. */
+export function fmlExtensions() {
+	return [
+		lineNumbers(),
+		highlightActiveLine(),
+		history(),
+		indentOnInput(),
+		codeFolding(),
+		foldGutter({foldingChanged}),
+		keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
+		syntaxHighlighting(familyMarkupHighlightStyle),
+		familyMarkupBaseTheme,
+		familyMarkup(),
+	];
+}
+
 /**
  * Replaces a `<pre>` holding a fml snippet with an editor for it.
  *
@@ -35,9 +56,7 @@ let wasmReady;
  * @returns {Promise<EditorView>}
  */
 export default async function mount(pre, code) {
-	// Every block shares one parser instance; whoever gets here first starts it.
-	wasmReady ??= initFamilyMarkupWasm({wasm, goRuntime});
-	await wasmReady;
+	await loadParser();
 
 	const holder = document.createElement('div');
 
@@ -50,18 +69,7 @@ export default async function mount(pre, code) {
 			// Markdown always leaves a trailing newline on fenced blocks, which
 			// would show up as a stray empty last line.
 			doc: code.textContent.replace(/\n+$/, ''),
-			extensions: [
-				lineNumbers(),
-				highlightActiveLine(),
-				history(),
-				indentOnInput(),
-				codeFolding(),
-				foldGutter({foldingChanged}),
-				keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
-				syntaxHighlighting(familyMarkupHighlightStyle),
-				familyMarkupBaseTheme,
-				familyMarkup(),
-			],
+			extensions: fmlExtensions(),
 		}),
 	});
 
