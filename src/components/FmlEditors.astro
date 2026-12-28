@@ -1,0 +1,65 @@
+---
+// Upgrades every `<pre><code class="language-fml">` on the page into a
+// CodeMirror editor. Covers both fenced ```fml blocks in Markdown and the
+// blocks emitted by Example.astro, so neither has to know about the editor.
+---
+
+<script>
+	// Mirrors what Astro's own `client:visible` does for components: keep the
+	// eager script down to an observer, and let the first block that scrolls
+	// into view pull in the editor chunk.
+	const blocks = document.querySelectorAll('pre > code.language-fml');
+
+	if (blocks.length > 0) {
+		// One import for the whole page, no matter which block trips first.
+		let editor;
+		const load = () => (editor ??= import('../lib/fml-editor.js'));
+
+		// Start a little before the block is on screen, the way client:visible
+		// does, so the editor is usually ready by the time it is looked at.
+		const io = new IntersectionObserver(
+			entries => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+
+					io.unobserve(entry.target);
+
+					const pre = entry.target;
+					const code = pre.querySelector('code.language-fml');
+
+					load().then(({default: mount}) => mount(pre, code));
+				}
+			},
+			{rootMargin: '200px'},
+		);
+
+		// Observing the <pre> rather than the <code>: a block inside a collapsed
+		// <details> has no layout box at all, and the observer only reports it
+		// once the wrapper opens and it gets one.
+		for (const code of blocks) {
+			io.observe(code.parentElement);
+		}
+	}
+</script>
+
+<style is:global>
+	.fml-editor {
+		margin-bottom: 1em;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 8px;
+		overflow: hidden;
+
+		.cm-editor {
+			font-size: 16px;
+		}
+
+		.cm-editor.cm-focused {
+			outline: none;
+		}
+
+		.cm-scroller {
+			font-family: 'Roboto Mono', monospace;
+			line-height: 1.5;
+		}
+	}
+</style>

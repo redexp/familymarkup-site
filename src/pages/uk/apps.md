@@ -3,7 +3,7 @@ layout: '../../layouts/Main.astro'
 title: 'apps'
 ---
 
-* [VSCode extension](https://marketplace.visualstudio.com/items?itemName=FamilyMarkup.familymarkup) - підтримує: автозавершення, підсвічування помилок і зауважень, згортання частин коду і багато іншого.
+* [VSCode плагін](https://marketplace.visualstudio.com/items?itemName=FamilyMarkup.familymarkup) - підтримує: автозавершення, підсвічування помилок і зауважень, згортання частин коду і багато іншого.
 
 ### У планах
 
