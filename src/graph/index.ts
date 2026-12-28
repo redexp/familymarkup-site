@@ -4,7 +4,7 @@ import {loadParser, fmlExtensions} from '../lib/fml-editor.js';
 import * as db from './db';
 import type {StoredFile} from './db';
 import layout, {type Graph, type Place} from './layout';
-import {canOpenFolder, openFolder, fromDrop, type TextFile} from './folder';
+import {canOpenFolder, openFolder, openZips, fromDrop, isZip, type TextFile} from './folder';
 import {createSearch, fullName} from './search';
 import {findPath, samePlace} from './path';
 import {getFontRatio} from './webview/theme';
@@ -256,7 +256,7 @@ async function addAll(items: TextFile[]) {
 	}
 }
 
-/** The files of a folder take the place of all the others */
+/** The files of a folder or an archive take the place of all the others */
 async function replaceAll(items: TextFile[]) {
 	if (items.length === 0) {
 		message(i18n.noFiles);
@@ -271,8 +271,6 @@ async function replaceAll(items: TextFile[]) {
 	);
 
 	if (files.some(isLost) && !confirm(i18n.confirmFolder)) return;
-
-	message('');
 
 	try {
 		files = await db.replaceFiles(list);
@@ -300,16 +298,30 @@ function folderError(err: unknown) {
 async function addFromDisk(list: Iterable<File>) {
 	const all = [...list];
 	const good = all.filter(file => /\.(family|fml|txt)$/i.test(file.name));
-	const bad = all.filter(file => !good.includes(file));
+	const zips = all.filter(isZip);
+	const bad = all.filter(file => !good.includes(file) && !zips.includes(file));
 
 	message(bad.length > 0 ? i18n.skipped.replace('{name}', bad.map(file => file.name).join(', ')) : '');
 
-	await addAll(await Promise.all(
+	const items = await Promise.all(
 		good.map(async file => ({
 			name: file.name,
 			text: await file.text(),
 		}))
-	));
+	);
+
+	if (zips.length === 0) {
+		await addAll(items);
+		return;
+	}
+
+	try {
+		await replaceAll([...await openZips(zips), ...items]);
+	}
+	catch (err) {
+		console.error('graph zip', err);
+		message(i18n.zipError);
+	}
 }
 
 // ---------- tabs, only on a narrow screen
@@ -691,6 +703,7 @@ document.addEventListener('drop', e => {
 	const folder = fromDrop(e.dataTransfer);
 
 	if (folder) {
+		message('');
 		folder.then(replaceAll).catch(folderError);
 	}
 	else {

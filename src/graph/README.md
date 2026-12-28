@@ -6,7 +6,8 @@ Everything runs in the browser, there is no server code.
 - `worker.ts`, `layout.ts` - run the wasm in a worker.
 - `webview/` - copy of `client/webview/src` from [vscode-familymarkup](https://github.com/redexp/vscode-familymarkup). Files are kept as close to the original as possible: `--vscode-*` variables, which the styles rely on, are set in `Graph.astro`.
 - `db.ts` - files in IndexedDB.
-- `folder.ts` - finds family files in a chosen or dropped folder.
+- `folder.ts` - finds family files in a chosen or dropped folder or zip archive.
+- `zip.ts` - reads zip archives, the browser itself does the unpacking.
 - `path.ts` - the shortest path between two persons, the same as `svg/path` of the lsp.
 - `search.ts` - search field, the same rules as in `workspace/symbol` of the lsp. The list of names comes from the wasm together with the graph.
 - `index.ts` - the page itself.

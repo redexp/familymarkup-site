@@ -1,6 +1,10 @@
+import {readZip} from './zip';
+
 export type TextFile = {name: string, text: string};
 
 const FAMILY = /\.(family|fml)$/i;
+
+export const isZip = ({name}: {name: string}) => /\.zip$/i.test(name);
 
 // not a place for family trees, but may have thousands of files
 const isSkipped = (name: string) => name.startsWith('.') || name === 'node_modules';
@@ -55,6 +59,11 @@ function openWithInput(): Promise<TextFile[] | null> {
 	});
 }
 
+/** An archive is the same as a folder with its name */
+export async function openZips(zips: File[]): Promise<TextFile[]> {
+	return readAll((await Promise.all(zips.map(fromZip))).flat());
+}
+
 /** Must be called synchronously in a drop event, null when there are no folders */
 export function fromDrop(data: DataTransfer): Promise<TextFile[]> | null {
 	const entries = [...data.items].map(item => item.webkitGetAsEntry()).filter(Boolean);
@@ -62,13 +71,16 @@ export function fromDrop(data: DataTransfer): Promise<TextFile[]> | null {
 	if (!entries.some(entry => entry.isDirectory)) return null;
 
 	return (async function () {
-		const list = await Promise.all(entries.map(entry => fromEntry(entry, '')));
+		const list = await Promise.all(entries.map(async entry => (
+			// only the dropped ones, an archive inside of a folder may be its backup
+			entry.isFile && isZip(entry) ? fromZip(await toFile(entry)) : fromEntry(entry, '')
+		)));
 
 		return readAll(list.flat());
 	})();
 }
 
-type Found = {path: string, file: File};
+type Found = {path: string, file: {text(): Promise<string>}};
 
 function readAll(list: Found[]): Promise<TextFile[]> {
 	list.sort((a, b) => a.path.localeCompare(b.path));
@@ -96,15 +108,23 @@ async function fromHandle(dir: any, path: string): Promise<Found[]> {
 	return list;
 }
 
+async function fromZip(zip: File): Promise<Found[]> {
+	return (await readZip(zip))
+		.filter(({path}) => FAMILY.test(path) && !path.split('/').some(isSkipped))
+		.map(file => ({path: zip.name + '/' + file.path, file}));
+}
+
+function toFile(entry: FileSystemEntry): Promise<File> {
+	return new Promise((done, fail) => (entry as FileSystemFileEntry).file(done, fail));
+}
+
 async function fromEntry(entry: FileSystemEntry, path: string): Promise<Found[]> {
 	if (isSkipped(entry.name)) return [];
 
 	if (entry.isFile) {
 		if (!FAMILY.test(entry.name)) return [];
 
-		const file = await new Promise<File>((done, fail) => (entry as FileSystemFileEntry).file(done, fail));
-
-		return [{path: path + entry.name, file}];
+		return [{path: path + entry.name, file: await toFile(entry)}];
 	}
 
 	const reader = (entry as FileSystemDirectoryEntry).createReader();

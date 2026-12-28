@@ -30,6 +30,7 @@ const data = {
 	confirmFolder: __('graph_confirm_folder'),
 	noFiles: __('graph_no_files'),
 	folderError: __('graph_folder_error'),
+	zipError: __('graph_zip_error'),
 	noPath: __('graph_no_path'),
 	search: {
 		childOf: __('graph_child_of'),
@@ -49,7 +50,7 @@ const data = {
 			<button type="button" id="graph-folder">📁 {__('graph_folder')}</button>
 			<button type="button" id="graph-open">📄 {__('graph_open')}</button>
 			<button type="button" id="graph-clear" disabled>🗑 {__('graph_clear')}</button>
-			<input type="file" id="graph-input" accept=".family,.fml,.txt" multiple hidden/>
+			<input type="file" id="graph-input" accept=".family,.fml,.txt,.zip" multiple hidden/>
 		</div>
 
 		<div class="tabs">
