@@ -22,6 +22,13 @@ const $ = <T extends HTMLElement = HTMLElement>(name: string) => document.getEle
 
 const page = $('graph');
 const input = $<HTMLInputElement>('graph-input');
+const folderButton = $('graph-folder');
+const clearButton = $<HTMLButtonElement>('graph-clear');
+const routeButton = $('graph-route');
+const targetButton = $<HTMLButtonElement>('graph-target');
+const toggleButton = $('graph-toggle');
+const fullscreenButton = $('graph-fullscreen');
+const messageBox = $('graph-message');
 const i18n = JSON.parse(page.dataset.i18n);
 
 const SELECTED_KEY = 'familymarkup-graph-file';
@@ -86,7 +93,7 @@ function select(file: StoredFile = {id: 0, name: i18n.untitled + '.family', text
 
 /** What depends on the list of files */
 function update() {
-	$<HTMLButtonElement>('graph-clear').disabled = files.length === 0;
+	clearButton.disabled = files.length === 0;
 	$('graph-empty').hidden = files.some(file => file.text.trim() !== '');
 }
 
@@ -133,7 +140,7 @@ function highlightCursor() {
 	const {uri, ...pos} = findIntroduction(toUri(current), toLoc(doc, main.from));
 	const item = highlight(docs, uri, pos);
 
-	$<HTMLButtonElement>('graph-target').disabled = !item;
+	targetButton.disabled = !item;
 
 	// same as in the extension: a selected name is shown on the graph
 	if (item && !main.empty && editor.hasFocus) {
@@ -392,7 +399,7 @@ function render(): Promise<void> {
 				refreshRoute();
 				update();
 
-				if ($('graph-message').textContent === i18n.error) {
+				if (messageBox.textContent === i18n.error) {
 					message('');
 				}
 			}
@@ -412,14 +419,12 @@ function fitGraph() {
 }
 
 function controlsHeight() {
-	return Math.max(...['graph-searches', 'graph-tools'].map(id => $(id).offsetTop + $(id).offsetHeight));
+	return Math.max(...[$('graph-searches'), $('graph-tools')].map(el => el.offsetTop + el.offsetHeight));
 }
 
 function message(text: string) {
-	const el = $('graph-message');
-
-	el.textContent = text;
-	el.hidden = !text;
+	messageBox.textContent = text;
+	messageBox.hidden = !text;
 }
 
 /** Puts the cursor on a name in its text and marks it on the graph */
@@ -523,12 +528,12 @@ function fillSearch(item: RenderFamily | RenderPerson) {
 
 /** `move` shows the whole path */
 function updateRoute(move: boolean) {
-	$('graph-route').hidden = !from.person;
+	routeButton.hidden = !from.person;
 
 	clearPaths();
 	hasPath = false;
 
-	if ($('graph-message').textContent === i18n.noPath) {
+	if (messageBox.textContent === i18n.noPath) {
 		message('');
 	}
 
@@ -565,7 +570,7 @@ function refreshRoute() {
 function toggleRoute(open: boolean) {
 	page.classList.toggle('route', open);
 	$('graph-to').hidden = !open;
-	$('graph-route').setAttribute('aria-expanded', String(open));
+	routeButton.setAttribute('aria-expanded', String(open));
 	to.set('', null);
 	updateRoute(false);
 }
@@ -574,7 +579,7 @@ function closeRoute() {
 	toggleRoute(false);
 }
 
-$('graph-route').onclick = () => {
+routeButton.onclick = () => {
 	toggleRoute(!isRoute());
 
 	if (isRoute()) {
@@ -586,8 +591,8 @@ $('graph-route-close').onclick = closeRoute;
 
 // ---------- controls
 
-$('graph-folder').hidden = !canOpenFolder;
-$('graph-folder').onclick = async () => {
+folderButton.hidden = !canOpenFolder;
+folderButton.onclick = async () => {
 	message('');
 
 	try {
@@ -604,7 +609,7 @@ $('graph-folder').onclick = async () => {
 
 $('graph-open').onclick = () => input.click();
 
-$('graph-clear').onclick = async () => {
+clearButton.onclick = async () => {
 	if (files.some(file => file.text.trim() !== '') && !confirm(i18n.confirmClear)) return;
 
 	message('');
@@ -624,8 +629,8 @@ function setTitle(button: HTMLElement, text: string) {
 
 function toggleEditor(hidden: boolean) {
 	page.classList.toggle('no-editor', hidden);
-	setTitle($('graph-toggle'), hidden ? i18n.showEditor : i18n.hideEditor);
-	$('graph-toggle').setAttribute('aria-expanded', String(!hidden));
+	setTitle(toggleButton, hidden ? i18n.showEditor : i18n.hideEditor);
+	toggleButton.setAttribute('aria-expanded', String(!hidden));
 
 	if (!hidden) {
 		scrollToCursor();
@@ -634,7 +639,7 @@ function toggleEditor(hidden: boolean) {
 
 toggleEditor(recall(EDITOR_KEY) === 'hidden');
 
-$('graph-toggle').onclick = () => {
+toggleButton.onclick = () => {
 	const hidden = !page.classList.contains('no-editor');
 
 	toggleEditor(hidden);
@@ -655,7 +660,7 @@ $('graph-example').onclick = () => addAll(i18n.examples);
 
 $('graph-fit').onclick = fitGraph;
 
-$('graph-target').onclick = () => {
+targetButton.onclick = () => {
 	const item = highlightCursor();
 
 	if (item) {
@@ -663,8 +668,8 @@ $('graph-target').onclick = () => {
 	}
 };
 
-$('graph-fullscreen').hidden = !document.fullscreenEnabled;
-$('graph-fullscreen').onclick = () => {
+fullscreenButton.hidden = !document.fullscreenEnabled;
+fullscreenButton.onclick = () => {
 	if (document.fullscreenElement) {
 		document.exitFullscreen();
 	}
@@ -674,7 +679,7 @@ $('graph-fullscreen').onclick = () => {
 };
 
 document.addEventListener('fullscreenchange', () => {
-	setTitle($('graph-fullscreen'), document.fullscreenElement ? i18n.exitFullscreen : i18n.fullscreen);
+	setTitle(fullscreenButton, document.fullscreenElement ? i18n.exitFullscreen : i18n.fullscreen);
 });
 
 const hasFiles = (data: DataTransfer | null) => data?.types.includes('Files');
