@@ -1,194 +1,159 @@
 locales:
   - en
   - uk
-  - ru
 
 apps:
   - Apps
   - Застосунки
-  - Приложения
 
 packages:
   - Packages
   - Пакунки
-  - Пакеты
 
 examples:
   - Examples
   - Приклади
-  - Примеры
 
 support:
   - Support
   - Підтримка
-  - Поддержка
 
 graph:
   - Graph
   - Граф
-  - Граф
 
 graph_intro:
-  - Choose a folder with your .family files to see them as a graph. The texts are stored only in this browser and are never sent anywhere.
-  - Виберіть папку зі своїми .family файлами, щоб побачити їх у вигляді графа. Тексти зберігаються лише у цьому браузері й нікуди не надсилаються.
-  - Выберите папку со своими .family файлами, чтобы увидеть их в виде графа. Тексты хранятся только в этом браузере и никуда не отправляются.
+  - Choose your .family or .fml files, or a folder or a .zip archive with them, to see them as a graph. The texts are stored only in this browser and are never sent anywhere.
+  - Виберіть свої .family чи .fml файли, папку або .zip архів з ними, щоб побачити їх у вигляді графа. Тексти зберігаються лише у цьому браузері й нікуди не надсилаються.
 
 graph_open:
   - Open files
   - Відкрити файли
-  - Открыть файлы
 
 graph_empty:
-  - Open a folder with .family files or paste the text into the editor
-  - Відкрийте папку з .family файлами або вставте текст у редактор
-  - Откройте папку с .family файлами или вставьте текст в редактор
+  - Open .family or .fml files, a folder or a .zip archive with them, or paste the text into the editor
+  - Відкрийте .family чи .fml файли, папку або .zip архів з ними, або вставте текст у редактор
 
 graph_drop:
-  - You can also drop a folder or files here
-  - Папку або файли можна також перетягнути сюди
-  - Папку или файлы можно также перетащить сюда
+  - You can also drop files, a folder or an archive here
+  - Файли, папку або архів можна також перетягнути сюди
 
 graph_text:
   - Text
-  - Текст
   - Текст
 
 graph_example:
   - Show an example
   - Показати приклад
-  - Показать пример
 
 graph_fit:
   - Show the whole graph
   - Показати весь граф
-  - Показать весь граф
 
 graph_target:
   - Zoom to the selected name
   - Наблизити виділене ім'я
-  - Приблизить выделенное имя
 
 graph_fullscreen:
   - Full screen
   - На весь екран
-  - На весь экран
 
 graph_untitled:
   - Family
   - Родина
-  - Семья
 
 graph_confirm_replace:
   - The file "{name}" is already here. Replace its text?
   - Файл «{name}» вже є. Замінити його текст?
-  - Файл «{name}» уже есть. Заменить его текст?
 
 graph_skipped:
-  - "Only .family, .fml and .txt files are supported, skipped: {name}"
-  - "Підтримуються лише файли .family, .fml та .txt, пропущено: {name}"
-  - "Поддерживаются только файлы .family, .fml и .txt, пропущено: {name}"
+  - "Only .family, .fml, .txt and .zip files are supported, skipped: {name}"
+  - "Підтримуються лише файли .family, .fml, .txt та .zip, пропущено: {name}"
 
 graph_error:
   - Could not build the graph
   - Не вдалося побудувати граф
-  - Не удалось построить граф
 
 graph_not_saved:
   - The browser did not save the text, it will be lost after a reload
   - Браузер не зберіг текст, після перезавантаження його буде втрачено
-  - Браузер не сохранил текст, после перезагрузки он будет утерян
 
 graph_folder:
   - Open folder
   - Відкрити папку
-  - Открыть папку
 
 graph_confirm_folder:
-  - Replace all the texts in the browser with the files from this folder?
-  - Замінити всі тексти в браузері файлами з цієї папки?
-  - Заменить все тексты в браузере файлами из этой папки?
+  - Replace all the texts in the browser with the opened files?
+  - Замінити всі тексти в браузері відкритими файлами?
 
 graph_no_files:
-  - There are no .family or .fml files in this folder
-  - У цій папці немає файлів .family чи .fml
-  - В этой папке нет файлов .family или .fml
+  - There are no .family or .fml files in this folder or archive
+  - У цій папці чи архіві немає файлів .family чи .fml
 
 graph_folder_error:
   - Could not read the folder
   - Не вдалося прочитати папку
-  - Не удалось прочитать папку
+
+graph_zip_error:
+  - Could not read the archive, it may be damaged or password protected
+  - Не вдалося прочитати архів, можливо, він пошкоджений або захищений паролем
 
 graph_search:
   - Name Surname
   - Ім'я Прізвище
-  - Имя Фамилия
 
 graph_child_of:
   - child of {name}
   - дитина подружжя {name}
-  - ребёнок супругов {name}
 
 graph_nothing:
   - Nothing found
   - Нічого не знайдено
-  - Ничего не найдено
 
 graph_clear:
   - Clear all
   - Очистити все
-  - Очистить всё
 
 graph_confirm_clear:
   - Delete all the texts from the browser? The files on the disk will not be changed.
   - Видалити всі тексти з браузера? Файли на диску не зміняться.
-  - Удалить все тексты из браузера? Файлы на диске не изменятся.
 
 graph_hide_editor:
   - Hide editor
   - Сховати редактор
-  - Скрыть редактор
 
 graph_show_editor:
   - Show editor
   - Показати редактор
-  - Показать редактор
 
 visualizer:
   - Visualizer
   - Візуалізатор
-  - Визуализатор
 
 graph_vscode:
   - The same visualization is also available in the
   - Така сама візуалізація є і в
-  - Такая же визуализация есть и в
 
 graph_vscode_link:
   - VS Code extension
   - плагіні для VS Code
-  - плагине для VS Code
 
 graph_exit_fullscreen:
   - Exit full screen
   - Вийти з повного екрана
-  - Выйти из полного экрана
 
 graph_search_to:
   - Second person
   - Друга людина
-  - Второй человек
 
 graph_route:
   - Path to another person
   - Шлях до іншої людини
-  - Путь к другому человеку
 
 graph_route_close:
   - Close the path
   - Закрити шлях
-  - Закрыть путь
 
 graph_no_path:
   - No connection found between these people
   - Зв'язку між цими людьми не знайдено
-  - Связь между этими людьми не найдена
