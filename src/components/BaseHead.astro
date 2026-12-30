@@ -20,6 +20,57 @@ const {title, description, image = '/blog-placeholder-1.jpg'} = Astro.props;
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="shortcut icon" href="/favicon.ico" />
 
+<!-- Inline, so that the page is never drawn in a wrong theme -->
+<script is:inline>
+	{
+		const KEY = 'familymarkup-theme';
+		const root = document.documentElement;
+		const system = matchMedia('(prefers-color-scheme: dark)');
+		const systemTheme = () => system.matches ? 'dark' : 'light';
+
+		const recall = () => {
+			try {
+				return localStorage.getItem(KEY);
+			}
+			catch {
+				return null;
+			}
+		};
+
+		// the choice is forgotten when it is the same as in the system
+		const remember = theme => {
+			try {
+				if (theme === systemTheme()) {
+					localStorage.removeItem(KEY);
+				}
+				else {
+					localStorage.setItem(KEY, theme);
+				}
+			}
+			catch {}
+		};
+
+		const update = () => {
+			root.dataset.theme = recall() || systemTheme();
+		};
+
+		update();
+
+		system.addEventListener('change', update);
+		// changed in another tab
+		addEventListener('storage', update);
+		// changed on another page before going back to this one
+		addEventListener('pageshow', update);
+
+		document.addEventListener('click', e => {
+			if (!e.target.closest('.theme-toggle')) return;
+
+			root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+			remember(root.dataset.theme);
+		});
+	}
+</script>
+
 <!-- Font preloads -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -42,20 +42,20 @@ export function textWidth(text: string, size: number = FONT_SIZE) {
 	return text.length * themeFont.ratio * size;
 }
 
-// the same colors as in the editor, see familyMarkupHighlightStyle
+// the same colors as in the editor, see global.css
 export const themeColors: ThemeColors = {
 	family: {
-		foreground: '#8250df',
+		foreground: 'var(--fml-family)',
 		fontStyle: 'bold',
 	},
 	person: {
-		foreground: '#0969da',
+		foreground: 'var(--fml-person)',
 	},
 	unknown: {
-		foreground: '#bf3989',
+		foreground: 'var(--fml-unknown)',
 	},
 	separator: {
-		foreground: '#cf222e',
+		foreground: 'var(--fml-operator)',
 	},
 };
 

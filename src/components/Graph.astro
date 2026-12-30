@@ -178,10 +178,16 @@ const data = {
 	}
 
 	.graph {
-		--border: rgb(var(--gray-light));
+		--surface: #fff;
+		--shadow: rgba(96, 115, 159, 35%);
+		--route: #007b8b;
+		--level: #f0f0f0;
+		--message: #fff4f4;
+		--message-border: #f0b4b4;
+		--message-text: #710000;
 
 		// used by the styles of the extension
-		--vscode-editor-background: #fff;
+		--vscode-editor-background: var(--surface);
 		--vscode-editor-foldBackground: #f6f8fd;
 		--vscode-editor-lineHighlightBackground: #eef2fc;
 		--vscode-editor-selectionBackground: #ffe9a8;
@@ -189,6 +195,22 @@ const data = {
 		--vscode-widget-border: #b4bfd6;
 		--vscode-tree-indentGuidesStroke: #b4bfd6;
 		--vscode-focusBorder: var(--accent);
+
+		[data-theme="dark"] & {
+			--surface: #161a23;
+			--shadow: rgba(0, 0, 0, 60%);
+			--route: #4bbccb;
+			--level: #232a39;
+			--message: #351b20;
+			--message-border: #7c3b40;
+			--message-text: #ffb8b8;
+			--vscode-editor-foldBackground: #1e2431;
+			--vscode-editor-lineHighlightBackground: #28304a;
+			--vscode-editor-selectionBackground: #57450f;
+			--vscode-editorGroup-border: #5b6785;
+			--vscode-widget-border: #5b6785;
+			--vscode-tree-indentGuidesStroke: #5b6785;
+		}
 
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr);
@@ -199,7 +221,7 @@ const data = {
 		border: 1px solid var(--border);
 		border-radius: 8px;
 		overflow: hidden;
-		background: #fff;
+		background: var(--surface);
 		font-size: 16px;
 		line-height: 1.5;
 
@@ -216,7 +238,7 @@ const data = {
 			padding: 4px 10px;
 			border: 1px solid var(--border);
 			border-radius: 6px;
-			background: #fff;
+			background: var(--surface);
 			color: inherit;
 			font: inherit;
 			cursor: pointer;
@@ -335,7 +357,7 @@ const data = {
 			svg {
 				width: 26px;
 				height: 26px;
-				fill: #007b8b;
+				fill: var(--route);
 			}
 		}
 
@@ -351,7 +373,7 @@ const data = {
 				padding: 4px 10px;
 				border: 1px solid var(--border);
 				border-radius: 6px;
-				background: #fff;
+				background: var(--surface);
 				color: inherit;
 				font: inherit;
 
@@ -373,8 +395,8 @@ const data = {
 				overflow: auto;
 				border: 1px solid var(--border);
 				border-radius: 6px;
-				background: #fff;
-				box-shadow: 0 2px 8px rgba(var(--gray), 35%);
+				background: var(--surface);
+				box-shadow: 0 2px 8px var(--shadow);
 				list-style: none;
 			}
 
@@ -384,7 +406,7 @@ const data = {
 
 				&[aria-selected="true"],
 				&:hover {
-					background: rgb(var(--gray-light));
+					background: var(--highlight);
 				}
 			}
 
@@ -394,13 +416,13 @@ const data = {
 			}
 
 			b {
-				color: #0969da;
+				color: var(--fml-person);
 				font-weight: 500;
 			}
 
 			small {
 				display: block;
-				color: rgb(var(--gray));
+				color: var(--text-muted);
 			}
 		}
 
@@ -430,18 +452,18 @@ const data = {
 			position: relative;
 			min-width: 0;
 			min-height: 0;
-			background: #fff;
+			background: var(--surface);
 		}
 
 		.diagram {
 			border-left: 1px solid var(--border);
 
 			.level {
-				fill: #f0f0f0;
+				fill: var(--level);
 			}
 
 			.level-number {
-				fill: rgb(var(--gray));
+				fill: var(--text-muted);
 				font-size: 14px;
 				text-anchor: middle;
 				dominant-baseline: middle;
@@ -583,10 +605,10 @@ const data = {
 			width: fit-content;
 			margin: auto;
 			padding: 6px 12px;
-			border: 1px solid #f0b4b4;
+			border: 1px solid var(--message-border);
 			border-radius: 6px;
-			background: #fff4f4;
-			color: #710000;
+			background: var(--message);
+			color: var(--message-text);
 		}
 
 		@media (hover: none) {
@@ -737,6 +759,7 @@ const data = {
 		// the graph should be closer to the first screen
 		body:has(.graph) header .title {
 			display: flex;
+			flex-wrap: wrap;
 
 			h1 {
 				margin: 0.4em 0 0.2em;
@@ -744,7 +767,7 @@ const data = {
 			}
 
 			small {
-				white-space: nowrap;
+				margin-left: auto;
 			}
 		}
 	}

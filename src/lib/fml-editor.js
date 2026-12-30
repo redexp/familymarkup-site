@@ -8,6 +8,7 @@
 import {EditorView, lineNumbers, highlightActiveLine, keymap} from '@codemirror/view';
 import {EditorState} from '@codemirror/state';
 import {
+	HighlightStyle,
 	syntaxHighlighting,
 	codeFolding,
 	foldGutter,
@@ -18,12 +19,49 @@ import {defaultKeymap, history, historyKeymap} from '@codemirror/commands';
 import {
 	familyMarkup,
 	familyMarkupBaseTheme,
-	familyMarkupHighlightStyle,
 	foldingChanged,
 	initFamilyMarkupWasm,
 } from 'familymarkup-codemirror';
+import {tags as t} from '@lezer/highlight';
 import wasm from 'familymarkup-codemirror/familymarkup.wasm?url';
 import goRuntime from 'familymarkup-codemirror/wasm_exec.js?url';
+
+/**
+ * `familyMarkupHighlightStyle` with the colors of the site, which depend on the
+ * theme. CodeMirror does not have to know when it changes.
+ */
+const highlightStyle = HighlightStyle.define([
+	{tag: t.definition(t.typeName), color: 'var(--fml-family)', fontWeight: 'bold'}, // family name
+	{tag: t.variableName, color: 'var(--fml-person)'}, // person name
+	{tag: t.propertyName, color: 'var(--fml-alias)'}, // alias
+	{tag: t.atom, color: 'var(--fml-unknown)', fontStyle: 'italic'}, // unknown person
+	{tag: t.labelName, color: 'var(--fml-label)'}, // relation label
+	{tag: t.number, color: 'var(--fml-number)'},
+	{tag: t.definitionOperator, color: 'var(--fml-operator)', fontWeight: 'bold'}, // =
+	{tag: t.operator, color: 'var(--fml-operator)'}, // -> and +
+	{tag: t.separator, color: 'var(--fml-punctuation)'},
+	{tag: t.paren, color: 'var(--fml-punctuation)'},
+	{tag: t.lineComment, color: 'var(--fml-comment)', fontStyle: 'italic'},
+	{tag: t.invalid, color: 'var(--fml-operator)'},
+]);
+
+const theme = EditorView.theme({
+	'.cm-content': {
+		caretColor: 'var(--editor-caret)',
+	},
+	'.cm-activeLine': {
+		backgroundColor: 'var(--editor-active-line)',
+	},
+	'.cm-gutters': {
+		backgroundColor: 'var(--editor-gutter)',
+		borderColor: 'var(--editor-border)',
+		color: 'var(--editor-gutter-text)',
+	},
+	'.cm-foldPlaceholder': {
+		backgroundColor: 'var(--editor-fold)',
+		borderColor: 'var(--editor-border)',
+	},
+});
 
 let wasmReady;
 
@@ -42,7 +80,8 @@ export function fmlExtensions() {
 		codeFolding(),
 		foldGutter({foldingChanged}),
 		keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
-		syntaxHighlighting(familyMarkupHighlightStyle),
+		syntaxHighlighting(highlightStyle),
+		theme,
 		familyMarkupBaseTheme,
 		familyMarkup(),
 	];

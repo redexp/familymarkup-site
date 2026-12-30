@@ -18,6 +18,10 @@ support:
   - Support
   - Підтримка
 
+theme:
+  - Switch between light and dark theme
+  - Перемкнути світлу й темну тему
+
 graph:
   - Graph
   - Граф

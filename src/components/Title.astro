@@ -12,7 +12,7 @@ const pathname = Astro.url.pathname.replace(/^\/\w{2}\b/, '');
 
 <header>
     <nav>
-        <a href={url('/')} class="logo"><img src="/favicon.svg" alt="Logo"/></a>
+        <a href={url('/')} class="logo"><img src="/favicon.svg" alt="Logo" class="monochrome"/></a>
 
         <div class="menu">
             <a href={url('apps')}><i>💻</i> {__('apps')}</a>
@@ -26,7 +26,10 @@ const pathname = Astro.url.pathname.replace(/^\/\w{2}\b/, '');
     <div class="title">
         <h1>{__(title)}</h1>
 
-        <small>🌐 <a href={pathname}>EN</a> <a href={"/uk" + pathname}>UA</a></small>
+        <small>
+            🌐 <a href={pathname}>EN</a> <a href={"/uk" + pathname}>UA</a>
+            <button type="button" class="theme-toggle" aria-label={__('theme')} title={__('theme')}></button>
+        </small>
     </div>
 </header>
 
@@ -36,7 +39,7 @@ const pathname = Astro.url.pathname.replace(/^\/\w{2}\b/, '');
         align-items: center;
         justify-content: space-between;
         height: 80px;
-        border-bottom: 1px solid #e5e7eb;
+        border-bottom: 1px solid var(--line);
 
         .logo {
             display: block;
@@ -87,6 +90,30 @@ const pathname = Astro.url.pathname.replace(/^\/\w{2}\b/, '');
 
         a {
             margin-left: 6px;
+        }
+
+        small {
+            white-space: nowrap;
+        }
+
+        .theme-toggle {
+            // easier to hit, takes the same place as the icon
+            margin: -10px -10px -10px 0;
+            padding: 10px;
+            border: none;
+            background: none;
+            font: inherit;
+            line-height: 1;
+            cursor: pointer;
+
+            // the theme it switches to
+            &::before {
+                content: '🌙';
+            }
+
+            :global([data-theme="dark"]) &::before {
+                content: '☀️';
+            }
         }
 
         @media (max-width: 500px) {
