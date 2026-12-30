@@ -1,4 +1,7 @@
 {
 	"extends": "astro/tsconfigs/base",
+	"compilerOptions": {
+		"types": ["node"]
+	},
 	"include": [".astro/types.d.ts", "src/**/*"]
 }
