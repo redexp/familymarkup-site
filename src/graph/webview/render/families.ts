@@ -1,3 +1,4 @@
+import type {G} from '@svgdotjs/svg.js';
 import type {SvgFamily, SvgRelation} from "../types";
 import {createBoundingPath} from "../lib/tree";
 import {open} from "../lib/events";
@@ -18,52 +19,7 @@ export default function renderFamilies(families: SvgFamily[], relations?: SvgRel
 	const docs = new Docs();
 
 	for (const f of families) {
-		const fg = container.group();
-		fg.addClass('family');
-		fg.translate(f.x, f.y);
-		// on a touch screen mouseenter comes together with the tap, and moving the
-		// node at this moment cancels the click
-		if (canHover) {
-			fg.on('mouseenter', function () {
-				if (fg.next()) {
-					fg.front();
-				}
-			});
-		}
-
-		const path = createBoundingPath(f);
-
-		const bounding = fg.path(path.path);
-		bounding.addClass('bounding');
-		bounding.stroke({
-			width: 2,
-			dasharray: '4',
-		});
-
-		const {title: t} = f;
-
-		const bgRect = fg.rect(t.width, t.height);
-		bgRect.addClass('family-title-bg');
-		bgRect.move(t.x, t.y);
-		bgRect.fill('none');
-
-		const uLine = fg.line(t.x, t.y + t.height, t.x + t.width, t.y + t.height);
-		uLine.addClass('underline');
-
-		const title = renderText(fg, t.name, 16, t);
-		title.addClass('family-title');
-		title.fill(themeColors.family.foreground);
-		onClick(title, function () {
-			open(rf.uri, rf.loc);
-		});
-
-		const rf = new RenderFamily(f, fg, title);
-
-		for (const person of f.roots) {
-			renderPerson(rf, person);
-		}
-
-		docs.addFamily(rf);
+		docs.addFamily(renderFamily(container, f));
 	}
 
 	if (relations?.length > 0) {
@@ -73,4 +29,53 @@ export default function renderFamilies(families: SvgFamily[], relations?: SvgRel
 	}
 
 	return docs;
+}
+
+export function renderFamily(container: G, f: SvgFamily): RenderFamily {
+	const fg = container.group();
+	fg.addClass('family');
+	fg.translate(f.x, f.y);
+	// on a touch screen mouseenter comes together with the tap, and moving the
+	// node at this moment cancels the click
+	if (canHover) {
+		fg.on('mouseenter', function () {
+			if (fg.next()) {
+				fg.front();
+			}
+		});
+	}
+
+	const path = createBoundingPath(f);
+
+	const bounding = fg.path(path.path);
+	bounding.addClass('bounding');
+	bounding.stroke({
+		width: 2,
+		dasharray: '4',
+	});
+
+	const {title: t} = f;
+
+	const bgRect = fg.rect(t.width, t.height);
+	bgRect.addClass('family-title-bg');
+	bgRect.move(t.x, t.y);
+	bgRect.fill('none');
+
+	const uLine = fg.line(t.x, t.y + t.height, t.x + t.width, t.y + t.height);
+	uLine.addClass('underline');
+
+	const title = renderText(fg, t.name, 16, t);
+	title.addClass('family-title');
+	title.fill(themeColors.family.foreground);
+	onClick(title, function () {
+		open(rf.uri, rf.loc);
+	});
+
+	const rf = new RenderFamily(f, fg, title);
+
+	for (const person of f.roots) {
+		renderPerson(rf, person);
+	}
+
+	return rf;
 }

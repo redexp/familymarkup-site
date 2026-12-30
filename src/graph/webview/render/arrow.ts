@@ -36,17 +36,7 @@ export default function renderArrow(g: G, from: SvgPerson, to: SvgPerson) {
 	const separator = to.rel?.label || to.rel?.separator;
 
 	if (separator === '+') {
-		const pos = getCenterPoint(a, d);
-		const D = LABEL_SIZE;
-		const R = D / 2;
-
-		const cg = g.group();
-		cg.addClass('separator');
-		cg.translate(pos.x - R, pos.y - R);
-
-		cg.circle(D);
-		const path = cg.path([['M', R, 2], ['L', R, D - 2], ['M', 2, R], ['L', D - 2, R]]);
-		path.fill('none');
+		renderPlus(g, getCenterPoint(a, d));
 	}
 	else if (separator) {
 		const isLabel = !!to.rel.label;
@@ -79,6 +69,26 @@ export default function renderArrow(g: G, from: SvgPerson, to: SvgPerson) {
 			text.addClass('label');
 		}
 	}
+}
+
+/** An empty circle in the center of `pos` */
+export function renderCircle(g: G, pos: Pos): G {
+	const R = LABEL_SIZE / 2;
+
+	const cg = g.group();
+	cg.addClass('separator');
+	cg.translate(pos.x - R, pos.y - R);
+	cg.circle(LABEL_SIZE);
+
+	return cg;
+}
+
+export function renderPlus(g: G, pos: Pos) {
+	const D = LABEL_SIZE;
+	const R = D / 2;
+
+	const path = renderCircle(g, pos).path([['M', R, 2], ['L', R, D - 2], ['M', 2, R], ['L', D - 2, R]]);
+	path.fill('none');
 }
 
 function getCenterPoint(p1: Pos, p2: Pos): Pos {

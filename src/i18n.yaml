@@ -126,6 +126,10 @@ graph_show_editor:
   - Show editor
   - Показати редактор
 
+graph_resize:
+  - Drag to change the width, double click to reset it
+  - Потягніть, щоб змінити ширину, двічі клацніть, щоб скинути
+
 visualizer:
   - Visualizer
   - Візуалізатор
@@ -153,6 +157,22 @@ graph_route:
 graph_route_close:
   - Close the path
   - Закрити шлях
+
+graph_diagram:
+  - Path
+  - Шлях
+
+graph_hide_diagram:
+  - Hide path
+  - Сховати шлях
+
+graph_show_diagram:
+  - Show path
+  - Показати шлях
+
+graph_diagram_fit:
+  - Show the whole path
+  - Показати весь шлях
 
 graph_no_path:
   - No connection found between these people

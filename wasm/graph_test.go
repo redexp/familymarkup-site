@@ -124,17 +124,17 @@ func TestConnections(t *testing.T) {
 	var got []string
 
 	for _, group := range graph.Connections.Groups {
-		names := make([]string, len(group))
+		names := make([]string, len(group.Persons))
 
-		for i, id := range group {
+		for i, id := range group.Persons {
 			names[i] = name(id)
 		}
 
-		got = append(got, strings.Join(names, "-"))
+		got = append(got, fmt.Sprintf("%d|%s", group.Partners, strings.Join(names, "-")))
 	}
 
 	// Eva of the Smiths is linked with Eva of the Joneses
-	want := "a2:0-a2:7-a3:0 a3:0-a5:7 a5:7-b3:0 b2:0-b2:6-b3:0"
+	want := "2|a2:0-a2:7-a3:0 2|a3:0-a5:7 0|a5:7-b3:0 2|b2:0-b2:6-b3:0"
 
 	if res := strings.Join(got, " "); res != want {
 		t.Errorf("got %q, want %q", res, want)

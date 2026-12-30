@@ -7,6 +7,9 @@ import layout, {type Graph, type Place} from './layout';
 import {canOpenFolder, openFolder, openZips, fromDrop, isZip, type TextFile} from './folder';
 import {createSearch, fullName} from './search';
 import {findPath, samePlace} from './path';
+import {createDiagram} from './diagram';
+import {createSplitter} from './splitter';
+import {resize} from './webview/app';
 import {getFontRatio} from './webview/theme';
 import {fit, fitPersons, showItem, showClose, ensureVisible} from './webview/lib/viewport';
 import {onOpen} from './webview/lib/events';
@@ -27,12 +30,17 @@ const clearButton = $<HTMLButtonElement>('graph-clear');
 const routeButton = $('graph-route');
 const targetButton = $<HTMLButtonElement>('graph-target');
 const toggleButton = $('graph-toggle');
+const diagramButton = $<HTMLButtonElement>('graph-diagram-toggle');
 const fullscreenButton = $('graph-fullscreen');
 const messageBox = $('graph-message');
+const diagram = createDiagram($('graph-diagram-view'), () => bottomOf('graph-diagram-tools'));
 const i18n = JSON.parse(page.dataset.i18n);
 
 const SELECTED_KEY = 'familymarkup-graph-file';
 const EDITOR_KEY = 'familymarkup-graph-editor';
+const DIAGRAM_KEY = 'familymarkup-graph-diagram';
+const EDITOR_WIDTH_KEY = 'familymarkup-graph-editor-width';
+const DIAGRAM_WIDTH_KEY = 'familymarkup-graph-diagram-width';
 const RENDER_DELAY = 300;
 
 let files: StoredFile[] = [];
@@ -40,6 +48,22 @@ let files: StoredFile[] = [];
 let current: StoredFile | null = null;
 let docs: Docs | null = null;
 let graph: Graph | null = null;
+
+// ---------- columns, before the parser is loaded, otherwise they would jump
+
+for (const [id, property, key, direction] of [
+	['graph-editor-splitter', '--editor-width', EDITOR_WIDTH_KEY, 1],
+	['graph-diagram-splitter', '--diagram-width', DIAGRAM_WIDTH_KEY, -1],
+] as const) {
+	createSplitter({
+		splitter: $(id),
+		view: $('graph-pane'),
+		direction,
+		width: recall(key),
+		setWidth: width => page.style.setProperty(property, width === null ? null : width + 'px'),
+		onChange: width => remember(key, width === null ? '' : String(width)),
+	});
+}
 
 // ---------- editor
 
@@ -134,6 +158,8 @@ function findIntroduction(uri: string, {line, char}: Loc['start']): Place {
 }
 
 function highlightCursor() {
+	diagram.highlight(null);
+
 	if (!docs || !current) return;
 
 	const {doc, selection: {main}} = editor.state;
@@ -141,6 +167,10 @@ function highlightCursor() {
 	const item = highlight(docs, uri, pos);
 
 	targetButton.disabled = !item;
+
+	if (item) {
+		diagram.highlight({uri, ...item.loc.start});
+	}
 
 	// same as in the extension: a selected name is shown on the graph
 	if (item && !main.empty && editor.hasFocus) {
@@ -335,7 +365,9 @@ async function addFromDisk(list: Iterable<File>) {
 
 const tabs = page.querySelectorAll<HTMLButtonElement>('[data-tab-button]');
 
-function showTab(name: 'graph' | 'text') {
+type Tab = 'graph' | 'text' | 'diagram';
+
+function showTab(name: Tab) {
 	if (page.dataset.tab === name) return;
 
 	page.dataset.tab = name;
@@ -354,7 +386,7 @@ function showTab(name: 'graph' | 'text') {
 }
 
 for (const button of tabs) {
-	button.onclick = () => showTab(button.dataset.tabButton as 'graph' | 'text');
+	button.onclick = () => showTab(button.dataset.tabButton as Tab);
 }
 
 // ---------- graph
@@ -419,7 +451,13 @@ function fitGraph() {
 }
 
 function controlsHeight() {
-	return Math.max(...[$('graph-searches'), $('graph-tools')].map(el => el.offsetTop + el.offsetHeight));
+	return Math.max(...['graph-searches', 'graph-tools'].map(bottomOf));
+}
+
+function bottomOf(id: string) {
+	const el = $(id);
+
+	return el.offsetTop + el.offsetHeight;
 }
 
 function message(text: string) {
@@ -537,11 +575,16 @@ function updateRoute(move: boolean) {
 		message('');
 	}
 
-	if (!isRoute() || !from.person || !to.person) return;
+	if (!isRoute() || !from.person || !to.person) {
+		toggleDiagram(false);
+		return;
+	}
 
-	const path = findPath(graph.connections, from.person, to.person)?.map(personAt);
+	const steps = findPath(graph.connections, from.person, to.person);
+	const path = steps?.map(personAt);
 
 	if (!path || path.includes(null)) {
+		toggleDiagram(false);
 		message(i18n.noPath);
 		return;
 	}
@@ -549,8 +592,29 @@ function updateRoute(move: boolean) {
 	drawPath(path, closeRoute);
 	hasPath = true;
 
+	toggleDiagram(true);
+	diagram.show(steps, graph.families, move);
+
 	if (move) {
+		// the diagram may have just taken a part of the graph
+		resize();
 		fitPersons(path, controlsHeight());
+	}
+}
+
+/** The column with the path, a tab on a narrow screen */
+function toggleDiagram(open: boolean) {
+	page.classList.toggle('has-diagram', open);
+	$('graph-diagram').hidden = !open;
+	$('graph-diagram-tab').hidden = !open;
+	updateDiagramButton();
+
+	if (!open) {
+		diagram.hide();
+
+		if (page.dataset.tab === 'diagram') {
+			showTab('graph');
+		}
 	}
 }
 
@@ -660,6 +724,8 @@ $('graph-example').onclick = () => addAll(i18n.examples);
 
 $('graph-fit').onclick = fitGraph;
 
+$('graph-diagram-fit').onclick = diagram.fit;
+
 targetButton.onclick = () => {
 	const item = highlightCursor();
 
@@ -681,6 +747,24 @@ fullscreenButton.onclick = () => {
 document.addEventListener('fullscreenchange', () => {
 	setTitle(fullscreenButton, document.fullscreenElement ? i18n.exitFullscreen : i18n.fullscreen);
 });
+
+function updateDiagramButton() {
+	const visible = page.classList.contains('has-diagram') && !page.classList.contains('no-diagram');
+
+	diagramButton.disabled = !page.classList.contains('has-diagram');
+	diagramButton.setAttribute('aria-expanded', String(visible));
+	setTitle(diagramButton, visible ? i18n.hideDiagram : i18n.showDiagram);
+}
+
+page.classList.toggle('no-diagram', recall(DIAGRAM_KEY) === 'hidden');
+updateDiagramButton();
+
+diagramButton.onclick = () => {
+	const hidden = page.classList.toggle('no-diagram');
+
+	updateDiagramButton();
+	remember(DIAGRAM_KEY, hidden ? 'hidden' : 'visible');
+};
 
 const hasFiles = (data: DataTransfer | null) => data?.types.includes('Files');
 

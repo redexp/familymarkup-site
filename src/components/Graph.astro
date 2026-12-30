@@ -21,6 +21,8 @@ const data = {
 	confirmClear: __('graph_confirm_clear'),
 	hideEditor: __('graph_hide_editor'),
 	showEditor: __('graph_show_editor'),
+	hideDiagram: __('graph_hide_diagram'),
+	showDiagram: __('graph_show_diagram'),
 	fullscreen: __('graph_fullscreen'),
 	exitFullscreen: __('graph_exit_fullscreen'),
 	confirmReplace: __('graph_confirm_replace'),
@@ -56,9 +58,12 @@ const data = {
 		<div class="tabs">
 			<button type="button" data-tab-button="graph" aria-pressed="true">🌳 {__('graph')}</button>
 			<button type="button" data-tab-button="text" aria-pressed="false">📝 {__('graph_text')}</button>
+			<button type="button" data-tab-button="diagram" id="graph-diagram-tab" aria-pressed="false" hidden>🧬 {__('graph_diagram')}</button>
 		</div>
 
-		<div class="editor" id="graph-editor"></div>
+		<div class="editor" id="graph-editor">
+			<div class="splitter" id="graph-editor-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="graph-editor" aria-label={__('graph_resize')} title={__('graph_resize')}></div>
+		</div>
 
 		<div class="view" id="graph-pane">
 			<div class="canvas" id="graph-view"></div>
@@ -115,7 +120,10 @@ const data = {
 					<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5"/><path d="M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4"/></svg>
 				</button>
 				<button type="button" id="graph-toggle" aria-controls="graph-editor" aria-label={__('graph_hide_editor')} title={__('graph_hide_editor')}>
-					<svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="12" rx="1.5"/><path d="M1 5h14"/><path class="hide" d="M6.5 7.3 4.3 9.5l2.2 2.2M9.5 7.3l2.2 2.2-2.2 2.2"/><path class="show" d="m4.3 7.3 2.2 2.2-2.2 2.2M11.7 7.3 9.5 9.5l2.2 2.2"/></svg>
+					<svg viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2.5"/><path d="M6.5 1v14"/><rect class="column" x="2" y="2" width="4" height="12" rx="1"/></svg>
+				</button>
+				<button type="button" id="graph-diagram-toggle" aria-controls="graph-diagram" aria-expanded="false" aria-label={__('graph_show_diagram')} title={__('graph_show_diagram')} disabled>
+					<svg viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2.5"/><path d="M9.5 1v14"/><rect class="column" x="10" y="2" width="4" height="12" rx="1"/></svg>
 				</button>
 				<button type="button" id="graph-fullscreen" aria-label={__('graph_fullscreen')} title={__('graph_fullscreen')}>
 					<svg viewBox="0 0 16 16"><path class="enter" d="M2 7V2h5M2 2l5 5M14 9v5H9M14 14 9 9"/><path class="exit" d="M7 2v5H2M7 7 2 2M9 14V9h5M9 9l5 5"/></svg>
@@ -132,6 +140,18 @@ const data = {
 			</div>
 
 			<div class="message" id="graph-message" role="status" hidden></div>
+		</div>
+
+		<div class="diagram" id="graph-diagram" role="region" aria-label={__('graph_diagram')} hidden>
+			<div class="splitter" id="graph-diagram-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="graph-diagram" aria-label={__('graph_resize')} title={__('graph_resize')}></div>
+
+			<div class="canvas" id="graph-diagram-view"></div>
+
+			<div class="tools" id="graph-diagram-tools">
+				<button type="button" id="graph-diagram-fit" aria-label={__('graph_diagram_fit')} title={__('graph_diagram_fit')}>
+					<svg viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="6"/><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg>
+				</button>
+			</div>
 		</div>
 	</div>
 </Main>
@@ -172,7 +192,8 @@ const data = {
 
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr);
-		grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+		// the widths are set by the splitters, the limits are the same as in splitter.ts
+		grid-template-columns: minmax(200px, var(--editor-width, 380px)) minmax(360px, 1fr);
 		height: calc(100vh - 40px);
 		min-height: 320px;
 		border: 1px solid var(--border);
@@ -236,8 +257,7 @@ const data = {
 
 		&:fullscreen .enter,
 		&:not(:fullscreen) .exit,
-		&.no-editor .hide,
-		&:not(.no-editor) .show {
+		[aria-expanded="false"] .column {
 			display: none;
 		}
 
@@ -247,6 +267,45 @@ const data = {
 
 				.editor {
 					display: none;
+				}
+			}
+
+			&.no-diagram .diagram {
+				display: none;
+			}
+
+			&.has-diagram:not(.no-diagram) {
+				grid-template-columns: minmax(200px, var(--editor-width, 320px)) minmax(360px, 1fr) minmax(200px, var(--diagram-width, 36%));
+
+				&.no-editor {
+					grid-template-columns: minmax(360px, 1fr) minmax(200px, var(--diagram-width, 36%));
+				}
+			}
+		}
+
+		// three columns are too narrow here, so the diagram is under the graph
+		@media (min-width: 801px) and (max-width: 1200px) {
+			&.has-diagram:not(.no-diagram):not(.no-editor) {
+				grid-template-rows: auto minmax(0, 3fr) minmax(0, 2fr);
+				grid-template-columns: minmax(200px, var(--editor-width, 320px)) minmax(360px, 1fr);
+
+				&:fullscreen {
+					grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+				}
+
+				.editor {
+					grid-row: span 2;
+				}
+
+				.diagram {
+					grid-column: 2;
+					border-top: 1px solid var(--border);
+					border-left: none;
+
+					// it is as wide as the graph
+					.splitter {
+						display: none;
+					}
 				}
 			}
 		}
@@ -262,7 +321,7 @@ const data = {
 			gap: 8px;
 			width: 360px;
 			// the rest is for the tools
-			max-width: calc(100% - 190px);
+			max-width: calc(100% - 232px);
 		}
 
 		.route-button {
@@ -346,6 +405,7 @@ const data = {
 		}
 
 		.editor {
+			position: relative;
 			min-width: 0;
 			min-height: 0;
 			border-right: 1px solid var(--border);
@@ -365,11 +425,77 @@ const data = {
 			}
 		}
 
-		.view {
+		.view,
+		.diagram {
 			position: relative;
 			min-width: 0;
 			min-height: 0;
 			background: #fff;
+		}
+
+		.diagram {
+			border-left: 1px solid var(--border);
+
+			.level {
+				fill: #f0f0f0;
+			}
+
+			.level-number {
+				fill: rgb(var(--gray));
+				font-size: 14px;
+				text-anchor: middle;
+				dominant-baseline: middle;
+			}
+		}
+
+		// over the graph, so that the scrollbar of the editor is not covered
+		.splitter {
+			position: absolute;
+			z-index: 2;
+			top: 0;
+			bottom: 0;
+			width: 8px;
+			cursor: col-resize;
+			user-select: none;
+			touch-action: none;
+
+			&::after {
+				content: '';
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				width: 3px;
+			}
+
+			&:hover::after,
+			&:focus-visible::after,
+			&.active::after {
+				background: var(--accent);
+			}
+
+			&:focus {
+				outline: none;
+			}
+		}
+
+		.editor .splitter {
+			left: 100%;
+
+			&::after {
+				left: 0;
+			}
+		}
+
+		.diagram .splitter {
+			right: 100%;
+
+			&::after {
+				right: 0;
+			}
+		}
+
+		.diagram-lines {
+			pointer-events: none;
 		}
 
 		.canvas {
@@ -413,6 +539,12 @@ const data = {
 				fill: none;
 				stroke: currentColor;
 				stroke-width: 1.5;
+			}
+
+			// a visible column of the page
+			.column {
+				fill: currentColor;
+				stroke: none;
 			}
 		}
 
@@ -481,13 +613,19 @@ const data = {
 			}
 
 			.editor,
-			.view {
+			.view,
+			.diagram {
 				grid-area: 3 / 1;
 			}
 
-			&[data-tab="graph"] .editor,
-			&[data-tab="text"] .view {
+			&:not([data-tab="text"]) .editor,
+			&:not([data-tab="graph"]) .view,
+			&:not([data-tab="diagram"]) .diagram {
 				visibility: hidden;
+			}
+
+			.diagram {
+				border-left: none;
 			}
 
 			button {
@@ -516,13 +654,18 @@ const data = {
 				border-right: none;
 			}
 
+			.splitter {
+				display: none;
+			}
+
 			.toolbar button {
 				flex: auto;
 				white-space: nowrap;
 			}
 
 			// there are the tabs for that
-			#graph-toggle {
+			#graph-toggle,
+			#graph-diagram-toggle {
 				display: none;
 			}
 
@@ -533,11 +676,11 @@ const data = {
 			}
 
 			// under the search
-			.tools {
+			.view .tools {
 				top: 62px;
 			}
 
-			&.route .tools {
+			&.route .view .tools {
 				top: 114px;
 			}
 
@@ -611,6 +754,10 @@ const data = {
 		.graph circle.pointer {
 			stroke: transparent;
 			stroke-width: 16px;
+		}
+
+		.graph .splitter {
+			width: 20px;
 		}
 	}
 </style>

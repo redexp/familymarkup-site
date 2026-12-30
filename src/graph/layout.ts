@@ -19,7 +19,13 @@ export type Place = {uri: string, line: number, char: number};
 /** All the persons of a group are connected with each other */
 export type Connections = {
 	persons: Place[],
-	groups: number[][],
+	groups: Group[],
+};
+
+/** Ids of partners and then of their children, 0 `partners` for the same person in two families */
+export type Group = {
+	persons: number[],
+	partners: number,
 };
 
 /** A name or a surname in a text, `target` is where it was introduced */

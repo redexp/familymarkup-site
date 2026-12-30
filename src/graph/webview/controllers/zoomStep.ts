@@ -3,17 +3,7 @@ import type {G} from '@svgdotjs/svg.js';
 let step: ZoomStep = 'normal';
 
 export default function zoomStep(zoom: number, stage: G) {
-	let curStep: ZoomStep = 'normal';
-
-	if (zoom <= 0.11) {
-		curStep = 'min';
-	}
-	else if (zoom <= 0.4) {
-		curStep = 'xs';
-	}
-	else if (zoom <= 0.7) {
-		curStep = 'sm';
-	}
+	const curStep = toZoomStep(zoom);
 
 	if (curStep === step) return;
 
@@ -21,6 +11,14 @@ export default function zoomStep(zoom: number, stage: G) {
 
 	stage.attr('data-zoom-step', step);
 	stage.dispatch('zoom-step', {step});
+}
+
+export function toZoomStep(zoom: number): ZoomStep {
+	if (zoom <= 0.11) return 'min';
+	if (zoom <= 0.4) return 'xs';
+	if (zoom <= 0.7) return 'sm';
+
+	return 'normal';
 }
 
 export function getZoomStep(): ZoomStep {

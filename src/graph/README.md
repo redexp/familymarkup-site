@@ -9,5 +9,7 @@ Everything runs in the browser, there is no server code.
 - `folder.ts` - finds family files in a chosen or dropped folder or zip archive.
 - `zip.ts` - reads zip archives, the browser itself does the unpacking.
 - `path.ts` - the shortest path between two persons, the same as `svg/path` of the lsp.
+- `diagram.ts`, `diagramLayout.ts` - the same path in its own column, where generations are rows. Persons and families are drawn by `webview/`.
 - `search.ts` - search field, the same rules as in `workspace/symbol` of the lsp. The list of names comes from the wasm together with the graph.
+- `splitter.ts` - changes the width of the editor and the path columns.
 - `index.ts` - the page itself.

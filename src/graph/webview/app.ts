@@ -11,13 +11,15 @@ export const paths = stage.group().addClass('paths');
 
 resize();
 
-export const zoom = createPanZoom(stage.node, {
+export const zoomOptions = {
 	minZoom: 0.1,
 	maxZoom: 10,
 	onDoubleClick: () => false,
 	// otherwise panzoom cancels touchstart and a tap never becomes a click
 	onTouch: () => false,
-});
+};
+
+export const zoom = createPanZoom(stage.node, zoomOptions);
 
 zoom.on('zoom', function() {
 	const {scale: value} = zoom.getTransform();
@@ -35,7 +37,7 @@ new ResizeObserver(function () {
 	zoom.moveBy((Number(root.width()) - w) / 2, (Number(root.height()) - h) / 2, false);
 }).observe(container);
 
-function resize() {
+export function resize() {
 	const w = container.clientWidth;
 	const h = container.clientHeight;
 

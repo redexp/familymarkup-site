@@ -33,13 +33,21 @@ func placeOf(uri string, token *fm.Token) Place {
 // src/graph/path.ts, so that it does not wait for the worker.
 type Connections struct {
 	Persons []Place `json:"persons"`
-	Groups  [][]int `json:"groups"`
+	Groups  []Group `json:"groups"`
+}
+
+// Group is partners with their children, or the same person in two families.
+type Group struct {
+	// Partners go first, then their children
+	Persons []int `json:"persons"`
+	// Partners is how many of them there are, 0 for the same person
+	Partners int `json:"partners"`
 }
 
 func createConnections(root *state.Root) Connections {
 	res := Connections{
 		Persons: make([]Place, 0),
-		Groups:  make([][]int, 0),
+		Groups:  make([]Group, 0),
 	}
 
 	families, _ := layout.CreateGraphFamilies(root)
@@ -66,18 +74,21 @@ func createConnections(root *state.Root) Connections {
 	for _, f := range families {
 		f.Walk(func(p *layout.GraphPerson) {
 			if p.Link != nil {
-				res.Groups = append(res.Groups, []int{id(p), id(p.Link)})
+				res.Groups = append(res.Groups, Group{Persons: []int{id(p), id(p.Link)}})
 			}
 
 			for _, rel := range p.Relations {
-				group := []int{id(p)}
+				group := Group{
+					Persons:  []int{id(p)},
+					Partners: 1 + len(rel.Partners),
+				}
 
 				for _, partner := range rel.Partners {
-					group = append(group, id(partner))
+					group.Persons = append(group.Persons, id(partner))
 				}
 
 				for _, child := range rel.Children {
-					group = append(group, id(child))
+					group.Persons = append(group.Persons, id(child))
 				}
 
 				res.Groups = append(res.Groups, group)
