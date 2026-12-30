@@ -3,6 +3,9 @@ dist/
 # generated types
 .astro/
 
+# pnpm build:wasm
+src/graph/wasm/
+
 # dependencies
 node_modules/
 

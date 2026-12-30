@@ -2,7 +2,7 @@
 
 Everything runs in the browser, there is no server code.
 
-- `wasm/` - build of `/wasm`, the layout from [familymarkup-lsp](https://github.com/redexp/familymarkup-lsp). Update it with `pnpm build:wasm`.
+- `wasm/` - build of `/wasm`, the layout from [familymarkup-lsp](https://github.com/redexp/familymarkup-lsp). It is not in git, `pnpm build:wasm` creates it.
 - `worker.ts`, `layout.ts` - run the wasm in a worker.
 - `webview/` - copy of `client/webview/src` from [vscode-familymarkup](https://github.com/redexp/vscode-familymarkup). Files are kept as close to the original as possible: `--vscode-*` variables, which the styles rely on, are set in `Graph.astro`.
 - `db.ts` - files in IndexedDB.
