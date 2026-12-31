@@ -1,8 +1,9 @@
+import type {G} from '@svgdotjs/svg.js';
 import type {Docs} from "./Docs.ts";
 import type {SvgRelation} from "../types";
 import renderPointers from "./pointers.ts";
 
-export default function renderRelation(docs: Docs, rel: SvgRelation) {
+export default function renderRelation(docs: Docs, rel: SvgRelation, pointers: G) {
 	const {sources, targets = [], label} = rel;
 
 	if (sources.length > 1 && targets.length === 0) {
@@ -14,7 +15,7 @@ export default function renderRelation(docs: Docs, rel: SvgRelation) {
 
 				const to = docs.getPerson(b);
 
-				renderPointers(from, [{
+				renderPointers(pointers, from, [{
 					...to.rect,
 					label,
 					title: b.label,
@@ -32,7 +33,7 @@ export default function renderRelation(docs: Docs, rel: SvgRelation) {
 		for (const b of targets) {
 			const to = docs.getPerson(b);
 
-			renderPointers(from, [{
+			renderPointers(pointers, from, [{
 				...to.rect,
 				label,
 				title: b.label,
@@ -47,7 +48,7 @@ export default function renderRelation(docs: Docs, rel: SvgRelation) {
 		for (const b of sources) {
 			const to = docs.getPerson(b);
 
-			renderPointers(from, [{
+			renderPointers(pointers, from, [{
 				...to.rect,
 				label,
 				title: b.label,

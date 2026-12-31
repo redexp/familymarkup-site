@@ -1,40 +1,84 @@
-import type {G} from '@svgdotjs/svg.js';
+import {G} from '@svgdotjs/svg.js';
 import type {SvgFamily, SvgRelation} from "../types";
 import {createBoundingPath} from "../lib/tree";
 import {open} from "../lib/events";
 import {themeColors} from '../theme';
 import renderText from './text';
 import renderPerson from './person';
-import {families as container, clearAll} from '../app';
+import {families as container, pointers, clearAll} from '../app';
 import {RenderFamily} from "./RenderFamily";
 import {Docs} from "./Docs.ts";
 import renderRelation from "./relation.ts";
 import onClick from "../lib/onClick.ts";
+import translate from "../lib/translate.ts";
 
 const canHover = matchMedia('(hover: hover)').matches;
 
-export default function renderFamilies(families: SvgFamily[], relations?: SvgRelation[]): Docs {
-	clearAll();
+/** For how long the page may be blocked, ms */
+const SLICE = 8;
 
+/**
+ * Draws aside, with pauses for the page to respond, and then replaces the
+ * previous graph. Returns null and leaves it as it was, when in one of the
+ * pauses `isOutdated`.
+ */
+export default async function renderFamilies(families: SvgFamily[], relations: SvgRelation[] | undefined, isOutdated: () => boolean): Promise<Docs | null> {
+	const layers = {families: new G(), pointers: new G()};
+	const steps = draw(families, relations, layers);
+
+	let end = performance.now() + SLICE;
+	let step = steps.next();
+
+	while (!step.done) {
+		if (performance.now() >= end) {
+			await new Promise(done => setTimeout(done));
+
+			if (isOutdated()) return null;
+
+			end = performance.now() + SLICE;
+		}
+
+		step = steps.next();
+	}
+
+	clearAll();
+	container.node.append(...layers.families.node.childNodes);
+	pointers.node.append(...layers.pointers.node.childNodes);
+
+	return step.value;
+}
+
+function* draw(families: SvgFamily[], relations: SvgRelation[] | undefined, layers: {families: G, pointers: G}): Generator<void, Docs> {
 	const docs = new Docs();
 
 	for (const f of families) {
-		docs.addFamily(renderFamily(container, f));
+		docs.addFamily(yield* drawFamily(layers.families, f, layers.pointers));
 	}
 
-	if (relations?.length > 0) {
-		for (const rel of relations) {
-			renderRelation(docs, rel);
-		}
+	for (const rel of relations || []) {
+		renderRelation(docs, rel, layers.pointers);
+		yield;
 	}
 
 	return docs;
 }
 
+/** At once */
 export function renderFamily(container: G, f: SvgFamily): RenderFamily {
+	const steps = drawFamily(container, f, pointers);
+	let step = steps.next();
+
+	while (!step.done) {
+		step = steps.next();
+	}
+
+	return step.value;
+}
+
+function* drawFamily(container: G, f: SvgFamily, pointers: G): Generator<void, RenderFamily> {
 	const fg = container.group();
 	fg.addClass('family');
-	fg.translate(f.x, f.y);
+	translate(fg, f.x, f.y);
 	// on a touch screen mouseenter comes together with the tap, and moving the
 	// node at this moment cancels the click
 	if (canHover) {
@@ -74,7 +118,7 @@ export function renderFamily(container: G, f: SvgFamily): RenderFamily {
 	const rf = new RenderFamily(f, fg, title);
 
 	for (const person of f.roots) {
-		renderPerson(rf, person);
+		yield* renderPerson(rf, person, pointers);
 	}
 
 	return rf;

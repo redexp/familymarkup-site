@@ -1,3 +1,4 @@
+import type {G} from '@svgdotjs/svg.js';
 import type {SvgPerson} from "../types";
 import type {RenderFamily} from "./RenderFamily";
 import {themeColors} from '../theme';
@@ -6,8 +7,10 @@ import renderText from './text';
 import renderPointers from './pointers';
 import renderArrow from './arrow.ts';
 import onClick from "../lib/onClick.ts";
+import translate from "../lib/translate.ts";
 
-export default function renderPerson(rf: RenderFamily, p: SvgPerson) {
+/** Stops after every person, see `renderFamilies` */
+export default function* renderPerson(rf: RenderFamily, p: SvgPerson, pointers: G): Generator<void, void> {
 	if (p.children) {
 		for (const child of p.children) {
 			renderArrow(rf.group, p, child);
@@ -15,7 +18,7 @@ export default function renderPerson(rf: RenderFamily, p: SvgPerson) {
 	}
 
 	const pg = rf.group.group();
-	pg.translate(p.x, p.y);
+	translate(pg, p.x, p.y);
 	pg.addClass('person');
 
 	onClick(pg, function () {
@@ -49,11 +52,13 @@ export default function renderPerson(rf: RenderFamily, p: SvgPerson) {
 
 	const rp = rf.addPerson(p, pg);
 
-	renderPointers(rp, p.links);
+	renderPointers(pointers, rp, p.links);
+
+	yield;
 
 	if (p.children) {
 		for (const child of p.children) {
-			renderPerson(rf, child);
+			yield* renderPerson(rf, child, pointers);
 		}
 	}
 }

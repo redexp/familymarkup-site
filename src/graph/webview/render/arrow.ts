@@ -2,6 +2,7 @@ import type {G} from '@svgdotjs/svg.js';
 import type {Pos, SvgPerson} from "../types";
 import {textWidth, themeColors, LABEL_SIZE} from '../theme';
 import renderText from './text';
+import translate from '../lib/translate.ts';
 
 export default function renderArrow(g: G, from: SvgPerson, to: SvgPerson) {
 	const a = {
@@ -44,7 +45,7 @@ export default function renderArrow(g: G, from: SvgPerson, to: SvgPerson) {
 
 		const sep = g.group();
 		sep.addClass('separator');
-		sep.translate(pos.x, pos.y);
+		translate(sep, pos.x, pos.y);
 
 		const width = textWidth(separator, LABEL_SIZE) + 8;
 		const height = LABEL_SIZE + 2;
@@ -77,7 +78,7 @@ export function renderCircle(g: G, pos: Pos): G {
 
 	const cg = g.group();
 	cg.addClass('separator');
-	cg.translate(pos.x - R, pos.y - R);
+	translate(cg, pos.x - R, pos.y - R);
 	cg.circle(LABEL_SIZE);
 
 	return cg;

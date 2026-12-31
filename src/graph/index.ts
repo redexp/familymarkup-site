@@ -86,10 +86,18 @@ function createState(text: string) {
 					renderLater();
 				}
 				else if (selectionSet) {
+					// not when the cursor was moved by the page
+					const byUser = transactions.some(tr => tr.isUserEvent('select'));
+
+					// positions in the old graph do not match the text
+					if (stale) {
+						selectedWhileStale = byUser;
+						return;
+					}
+
 					const item = highlightCursor();
 
-					// not when the cursor was moved by the page
-					if (item && transactions.some(tr => tr.isUserEvent('select'))) {
+					if (item && byUser) {
 						fillSearch(item);
 					}
 				}
@@ -160,7 +168,7 @@ function findIntroduction(uri: string, {line, char}: Loc['start']): Place {
 function highlightCursor() {
 	diagram.highlight(null);
 
-	if (!docs || !current) return;
+	if (!docs || !current || stale) return;
 
 	const {doc, selection: {main}} = editor.state;
 	const {uri, ...pos} = findIntroduction(toUri(current), toLoc(doc, main.from));
@@ -322,9 +330,13 @@ async function replaceAll(items: TextFile[]) {
 
 async function show(file: StoredFile) {
 	select(file);
+	fitNext = true;
+
+	// before the tab, otherwise it would start one more render of a stale graph
+	const rendered = render();
+
 	showTab('graph');
-	await render();
-	fitGraph();
+	await rendered;
 }
 
 function folderError(err: unknown) {
@@ -376,13 +388,22 @@ function showTab(name: Tab) {
 		button.setAttribute('aria-pressed', String(button.dataset.tabButton === name));
 	}
 
-	if (name === 'graph') {
-		const item = highlightCursor();
-
-		if (item) {
-			ensureVisible(item);
-		}
+	if (stale) {
+		renderStale();
 	}
+	else if (name === 'graph') {
+		showCursor();
+	}
+}
+
+function showCursor() {
+	const item = highlightCursor();
+
+	if (item) {
+		ensureVisible(item);
+	}
+
+	return item;
 }
 
 for (const button of tabs) {
@@ -391,19 +412,70 @@ for (const button of tabs) {
 
 // ---------- graph
 
-let timer: number;
+/** Not 0 when the text was changed after the last `render()` */
+let timer = 0;
 let rendering: Promise<void> | null = null;
 let changed = false;
+/** The text was changed while the graph was not visible, so it was not drawn */
+let stale = false;
+/** The user has selected something in the text since then */
+let selectedWhileStale = false;
+/** The next graph is a new one, not a change of the previous */
+let fitNext = false;
+
+const narrow = matchMedia('(max-width: 800px)');
+
+/** On a narrow screen the text takes the place of the graph and of the diagram */
+const isGraphHidden = () => narrow.matches && page.dataset.tab === 'text';
 
 function renderLater() {
 	clearTimeout(timer);
+	timer = 0;
+
+	// drawing blocks the page, on a phone it is noticeable while typing
+	if (isGraphHidden()) {
+		stale = true;
+		selectedWhileStale = false;
+		update();
+		return;
+	}
+
 	timer = window.setTimeout(render, RENDER_DELAY);
 }
 
-/** Resolves when the graph shows the latest text */
+/** The graph has become visible */
+async function renderStale() {
+	const selected = selectedWhileStale;
+
+	await render();
+
+	// changed again in the meantime
+	if (stale) return;
+
+	const item = page.dataset.tab === 'graph' ? showCursor() : highlightCursor();
+
+	if (item && selected) {
+		fillSearch(item);
+	}
+}
+
+// e.g. a phone was rotated
+narrow.addEventListener('change', () => {
+	if (stale && !isGraphHidden()) {
+		renderStale();
+	}
+});
+
+/** There is no sense to draw what is going to be drawn again */
+const isOutdated = () => changed || stale || timer !== 0;
+
+/** Resolves when the graph shows the latest text, or when it is changed again */
 function render(): Promise<void> {
 	clearTimeout(timer);
+	timer = 0;
 	changed = true;
+	stale = false;
+	selectedWhileStale = false;
 
 	return rendering ??= (async function () {
 		while (changed) {
@@ -415,13 +487,17 @@ function render(): Promise<void> {
 					getFontRatio(),
 				);
 
-				if (changed) continue;
+				if (isOutdated()) continue;
+
+				const drawn = await renderFamilies(res.families, res.relations, isOutdated);
+
+				if (!drawn) continue;
 
 				// the first family, e.g. when it is typed in the empty editor
 				const isFirst = !graph?.symbols.length;
 
 				graph = res;
-				docs = renderFamilies(graph.families, graph.relations);
+				docs = drawn;
 
 				if (isFirst) {
 					fitGraph();
@@ -430,6 +506,11 @@ function render(): Promise<void> {
 				highlightCursor();
 				refreshRoute();
 				update();
+
+				if (fitNext) {
+					fitNext = false;
+					fitGraph();
+				}
 
 				if (messageBox.textContent === i18n.error) {
 					message('');

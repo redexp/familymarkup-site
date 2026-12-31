@@ -2,14 +2,13 @@ import type {Dir, Pos, Rect, SvgPersonLink} from "../types";
 import type {RenderPerson} from "./RenderPerson.ts";
 import type {G} from "@svgdotjs/svg.js";
 import {POINTER_DIAMETER, POINTER_COLOR, textWidth, themeColors} from '../theme';
-import {pointers as container} from '../app';
 import {moveView} from '../lib/viewport.ts';
 import onClick from "../lib/onClick.ts";
 
 const R = POINTER_DIAMETER / 2;
 const LABEL_SIZE = POINTER_DIAMETER - 2;
 
-export default function renderPointers(rp: RenderPerson, links?: SvgPersonLink[]) {
+export default function renderPointers(container: G, rp: RenderPerson, links?: SvgPersonLink[]) {
 	if (!links || links.length === 0) return;
 
 	for (const target of links) {
@@ -64,7 +63,8 @@ export default function renderPointers(rp: RenderPerson, links?: SvgPersonLink[]
 				width: 1,
 			});
 			const text = lg.plain(label);
-			text.x(4);
+			// not x(), it measures the text
+			text.ax(4);
 			text.fill(themeColors.unknown.foreground);
 			text.css({
 				'font-size': LABEL_SIZE + 'px',

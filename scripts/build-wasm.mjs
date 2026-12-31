@@ -29,7 +29,8 @@ if (args.test) {
 }
 
 mkdirSync(outDir, {recursive: true});
-run('tinygo', ['build', '-o', wasm, '-target', 'wasm', '-opt=z', '-no-debug', '.'], wasmDir);
+// the layout is recursive, the default stack is enough only for 9 generations
+run('tinygo', ['build', '-o', wasm, '-target', 'wasm', '-opt=z', '-no-debug', '-stack-size=2MB', '.'], wasmDir);
 copyFileSync(join(read('tinygo', ['env', 'TINYGOROOT']), 'targets/wasm_exec.js'), join(outDir, 'wasm_exec.js'));
 
 const bytes = readFileSync(wasm);
